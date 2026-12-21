@@ -17,14 +17,14 @@ internal static class Program
         if (args.Contains("--register", StringComparer.OrdinalIgnoreCase))
         {
             ShellIntegration.Register(Application.ExecutablePath);
-            MessageBox.Show("Unpakz now appears in \"Open with\" and in Settings > Default apps for .zip, .rar and .tgz.", "Unpakz", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("ZipCurrent now appears in \"Open with\" and in Settings > Default apps for .zip, .rar and .tgz.", "ZipCurrent", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
 
         if (args.Contains("--unregister", StringComparer.OrdinalIgnoreCase))
         {
             ShellIntegration.Unregister();
-            MessageBox.Show("Unpakz's file type registration was removed.", "Unpakz", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("The per-user registration was removed. Setup manages all-user associations.", "ZipCurrent", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
 

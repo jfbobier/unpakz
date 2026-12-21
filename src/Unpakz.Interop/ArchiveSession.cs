@@ -8,11 +8,23 @@ using System.Text.RegularExpressions;
 namespace Unpakz.Interop;
 
 /// <summary>An opened archive as the windows see it: where it is, which files make it up, and its entries (already checked by the native guard).</summary>
-public sealed class ArchiveSession
+public sealed class ArchiveSession : IDisposable
 {
-    private ArchiveSession(string path, IReadOnlyList<string> volumes, IReadOnlyList<EntryInfo> entries, string format)
+    private readonly NativeMethods.SessionHandle _handle;
+
+    public void Dispose() => _handle.Dispose();
+
+    public ExtractResult Extract(string destination, ExtractOptions? options = null)
+        => NativeArchive.ExtractCore(Path, destination, options, _handle);
+
+    public void ReadEntry(long index, Func<byte[], int, bool> sink)
+        => NativeArchive.ReadCore(Path, index, sink, _handle);
+
+    private ArchiveSession(NativeMethods.SessionHandle handle, string path, IReadOnlyList<string> volumes, IReadOnlyList<EntryInfo> entries, string format)
     {
+        _handle = handle;
         Path = path;
+        TotalBytes = volumes.Sum(p => new FileInfo(p).Length);
         VolumePaths = volumes;
         Entries = entries;
         Format = format;
@@ -28,7 +40,7 @@ public sealed class ArchiveSession
     /// <summary>"ZIP", "RAR" or "TAR.GZ", from the file's first bytes.</summary>
     public string Format { get; }
 
-    public long TotalBytes => VolumePaths.Sum(p => new FileInfo(p).Length);
+    public long TotalBytes { get; }
 
     public static ArchiveSession Open(string path)
     {
@@ -36,11 +48,18 @@ public sealed class ArchiveSession
         var full = System.IO.Path.GetFullPath(path);
         if (!File.Exists(full)) throw new FileNotFoundException("File not found.", full);
 
-        var entries = NativeArchive.List(full);
-        var format = DetectFormat(full);
-        // A plain tar has no signature, and a file of zero bytes reads as a valid empty tar: do not present either as "an archive with 0 files".
-        if (entries.Count == 0 && format == "ARCHIVE") throw new UnpakzException(UnpakzStatus.Unsupported, "This file is not a supported archive.");
-        return new ArchiveSession(full, VolumeFiles.Find(full), entries, format);
+        var handle = NativeArchive.OpenSession(full, out var entries);
+        try
+        {
+            var format = DetectFormat(full);
+            if (entries.Count == 0 && format == "ARCHIVE") throw new UnpakzException(UnpakzStatus.Unsupported, "This file is not a supported archive.");
+            return new ArchiveSession(handle, full, VolumeFiles.Find(full), entries, format);
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
     }
 
     private static string DetectFormat(string path)

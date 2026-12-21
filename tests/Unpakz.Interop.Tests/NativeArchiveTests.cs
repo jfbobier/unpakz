@@ -10,7 +10,7 @@ public class NativeArchiveTests
     private static string Make(string format, TempDir d) => Archives.All().Single(a => a.Format == format).Make(d);
 
     [Fact]
-    public void The_library_speaks_the_abi_this_build_expects() => Assert.Equal(1u, NativeArchive.AbiVersion());
+    public void The_library_speaks_the_abi_this_build_expects() => Assert.Equal(2u, NativeArchive.AbiVersion());
 
     [Theory, MemberData(nameof(Formats))]
     public void Lists_every_entry_with_guarded_names_and_sizes(string format)

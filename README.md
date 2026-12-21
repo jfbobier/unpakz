@@ -1,117 +1,73 @@
-# unpakz
+<p>
+  <img src="docs/brand/ZipCurrent.png" width="88" alt="" align="middle"> &nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/wordmark-dark.svg">
+    <img src="docs/brand/wordmark-light.svg" width="320" alt="ZipCurrent" align="middle">
+  </picture>
+</p>
 
-> **Experimental (v0.2.0).** Written test-first with AI assistance as a harness-engineering exercise. Tested on Windows 11 and on
-> Linux/WSL by automated tests only; no field use. Real drag-and-drop into Explorer has **not** been observed working (see
-> [Known limitations](#known-limitations)). Review the code before trusting it with anything important: archive extraction is a
-> security boundary.
+**Stream files from an archive straight to their destination.** ZipCurrent is an extraction tool for Windows 11 x64. Browse ZIP, ZIP64, RAR 4, RAR 5, tar.gz and TGZ archives. Pick individual files, select a folder or extract everything.
 
-An extraction-only archive tool for **Windows 11**: ZIP / ZIP64 (including archives and entries over 2 GiB), tar.gz, RAR 4 and RAR 5.
-It does not create archives. Windows already ships `tar.exe`; what this adds is a hostile-input guard, no double write, a file list
-with selection and drag-out, RAR, and big archives.
+[Download ZipCurrent 1.0.0 for Windows](https://github.com/jfbobier/unpakz/releases/download/v1.0.0/ZipCurrent-1.0.0-Setup-x64.exe) · [Portable downloads and SHA-256 checksums](https://github.com/jfbobier/unpakz/releases/tag/v1.0.0)
 
-## Architecture
+![ZipCurrent with an open ZIP archive](docs/img/main.png)
 
-```
-Unpakz.exe (WinForms)  unpakz.exe (CLI)          .NET Framework 4.8: in the box on Windows 11, nothing to install
-        \               /
-         Unpakz.Interop + Unpakz.Presentation    netstandard2.0: P/Invoke layer, view-models
-                  |
-            unpakz_native.dll                    C++ (MSVC, static CRT): all archive logic
-        guard + limits + single-write sink       <- authoritative; the managed side only re-checks names it shows
-        libarchive 3.8.11 (zip, tar.gz, RAR4)  +  our RAR5 reader (solid, filters, multi-volume, BLAKE2sp)  +  zlib-ng
-```
+## Install
 
-The C API is seven functions (`native/include/unpakz.h`): list, extract, stream one entry (for drag-out), check a name, defaults, versions.
+Run **ZipCurrent-1.0.0-Setup-x64.exe** and approve the administrator prompt. Setup installs the app and CLI in `C:\Program Files\ZipCurrent`, adds a Start menu shortcut and registers ZipCurrent for `.zip`, `.rar` and `.tgz` in **Open with** and **Default apps**. It leaves current defaults in place. To open these files with a double-click, choose ZipCurrent in **Settings → Apps → Default apps** for each extension you want. Remove it from **Installed apps**.
 
-## What it does
+For a portable copy, unpack either the App or Cli ZIP into its own folder. Keep the DLLs beside the executable. In the app, **Open with / Default apps** registers this copy for your account and opens Settings. You can also run `ZipCurrent.exe --register` or `ZipCurrent.exe --unregister`. Unregister a portable copy before moving it or switching to Setup to avoid stale per-user paths.
 
-* **Formats**: ZIP/ZIP64 (stored, deflate), tar.gz / .tgz, RAR 4, RAR 5 (stored and methods 1-5, solid, delta/x86/ARM filters,
-  multi-part sets `name.part1.rar …`, CRC-32 and BLAKE2sp). Encrypted archives are refused with a clear message.
-* **No temporary folder.** Each file is decoded straight into a hidden temp *file* in its destination folder and renamed when its size
-  and checksum check out, so every byte is written once. A failed file leaves nothing behind. Dragging files out hands Explorer a
-  stream of decoded bytes instead of extracting to a scratch folder first.
-* **Refuses hostile archives before writing anything**: `..` traversal, absolute / UNC / drive paths, reserved device names (`CON`,
-  `NUL.txt`, `COM¹` …), alternate data streams, trailing dots, case collisions, file/folder collisions, links and special files
-  (skipped and reported, never created), entry-count / size / dictionary limits, and existing files (it asks first).
-* **Windows app**: open or drop an archive; *Extract to…* (folder picker), *Extract to “name\”*, *Extract here*; a **file list** with
-  search, sort, multi-select (picking a folder takes its contents) and *Extract selected to…*; drag either onto an Explorer folder.
-  Progress and cancel. Optional registration in *Open with* / *Default apps* (per user, no admin).
-* **Command line** (`unpakz.exe`): `l` list, `t` test (decode everything, write nothing), `x` extract (all or named paths; `-o`, `--here`,
-  `--skip`, `--overwrite`).
+The downloads are unsigned. Windows may display a SmartScreen warning. Compare `Get-FileHash` output with the release's `SHA256SUMS.txt`.
 
-![main window](docs/img/main.png) ![file list](docs/img/list.png)
+## Extract or drag
 
-## Install and use
+1. Drop an archive onto ZipCurrent or press **Ctrl+O**. Keep all parts of a multi-volume RAR set in one directory.
+2. Use **Extract to** to choose a destination. **Extract here** uses the archive's directory. The named folder button creates a folder next to the archive.
+3. Use **Show files** for a subset. **Ctrl+F** focuses search. Selecting a folder includes its contents. Sorting keeps the selection and changing the filter clears it.
+4. Drag the selected rows or the main window's drag area onto a folder in Explorer to stream the files there.
 
-Windows 11 x64. No runtime to install.
+![Search and select entries](docs/img/list.png)
 
-1. Download `unpakz-app-win-x64.zip` from the release page and unzip it anywhere (keep the files together).
-2. Run `Unpakz.exe`, then drop an archive on the window, or use *Open another archive…*.
-   `Unpakz.exe path\to\file.zip` opens it directly; so does choosing Unpakz in *Open with*.
-3. Optional: *Show in Open with / Default apps* (bottom of the window), then pick Unpakz for `.zip` / `.rar` / `.tgz` in Windows Settings.
+## What streaming means
 
-The executables are not code-signed, so SmartScreen will warn on first run.
+For ordinary extraction, ZipCurrent checks the planned paths, streams each file to a temporary name in the destination directory, verifies it and renames it in place. There is no second copy from a staging folder. Each completed file stays in place if a later one fails.
 
-Command line (`unpakz.exe` from `unpakz-cli-win-x64.zip`):
+For drag-out, Explorer requests each file through a COM stream. A bounded queue connects the C++ decoder to the receiving application, which controls the final write. Sequential requests can reuse a reader, including for solid RAR archives. The session holds the original volume handles so a replacement at the same path cannot change which file a selection delivers. Close or switch archives before editing the original in place.
 
-```
-unpakz l backup.zip                     list
-unpakz t set.part1.rar                  test a multi-part RAR set (all parts in one folder)
-unpakz x backup.zip -o D:\restore       extract
-unpakz x backup.zip docs readme.txt     extract only these paths (a folder takes its contents)
+## Command line
+
+Run these examples from the folder containing `zipcurrent-cli.exe`. Setup leaves PATH unchanged.
+
+```powershell
+.\zipcurrent-cli.exe l D:\backup.zip
+.\zipcurrent-cli.exe t D:\set.part1.rar
+.\zipcurrent-cli.exe x D:\backup.zip -o D:\restore
+.\zipcurrent-cli.exe x D:\backup.zip docs readme.txt --skip
 ```
 
-Exit codes: 0 ok, 1 error (message explains), 2 usage, 130 cancelled.
+`l` lists, `t` decodes without writing, and `x` extracts. Existing files cause an error unless you pass `--skip` or `--overwrite`. Exit codes are 0 for success, 1 for failure, 2 for usage and 130 for cancellation.
 
-## How it is verified
+## Limits
 
-The verification harness is the main deliverable. See **[HARNESS.md](HARNESS.md)** and **[docs/STATUS.md](docs/STATUS.md)** for the numbers.
+- Version 1.0 extracts archives only. It does not create archives or read encrypted archives, split ZIP, standalone gzip or every RAR variant. ZIP supports stored and Deflate entries. RAR 4 compatibility depends on libarchive.
+- For `.tar.gz`, use the Open dialog or drop the archive onto the app. Windows associates the final `.gz` extension, which also covers standalone gzip.
+- ZipCurrent checks paths, rejects conflicting names and skips links and special files. It requires verifiable RAR entries. Some legacy encodings, unsupported methods and uncertain file sizes require a different workflow. Use ordinary extraction when drag-out cannot advertise a length.
+- See [verification and limits](docs/STATUS.md) for tested scenarios. No speed comparison with other archivers has been established.
 
-* Native code: 7 test programs under AddressSanitizer + UBSan on WSL and under MSVC on Windows; a 210-mutant catalogue (every mutant
-  killed or listed as equivalent with its reason); a 5 GiB ZIP64 entry; corruption sweeps (every byte flip and truncation of real archives:
-  a typed error or the exact original bytes).
-* Differential conformance against `unrar`, 7-Zip and `tar` on committed fixtures, freshly generated archives and 102 third-party RAR
-  vectors (including libarchive's security regressions).
-* Managed code: 68 tests over the real native library (Linux and Windows) and 21 Windows tests on .NET Framework 4.8: COM data object,
-  registry, and the real windows rendered at 4 font scales × 3 sizes in 5 states with real button clicks.
+## Build on Windows
 
-## Known limitations
+Use a local Windows checkout, Visual Studio 2026 Build Tools with the x64 C++ compiler, Windows SDK and C++ CMake tools, and the .NET SDK (8.0.428 tested). NuGet restores the .NET Framework reference assemblies. No WSL step is needed.
 
-* **Drag-and-drop into Explorer is unverified.** The data object is tested through its COM interfaces; injected mouse input could not
-  start a drag on the test machine, so no drop was observed. *Extract to…* is the verified path.
-* Not supported: encrypted archives, RAR entries without any checksum, self-extracting stubs, split ZIP, tar.bz2/xz/zstd, plain `.gz`.
-* ZIP names without an encoding flag are read as UTF-8; old archives in an OEM code page are refused rather than guessed.
-* RAR 4 goes through libarchive; one VM-filter edge case that `unrar` handles is refused. RAR 4 archives could not be generated here
-  (`rar` 7.x dropped `-ma4`), so RAR 4 is covered by third-party vectors only.
-* Performance is not tuned beyond zlib-ng's SIMD; there are no benchmarks of the new backend yet. I/O will usually dominate.
-* The file list has no "packed size" column (the native library does not report it).
-* Windows-specific path rules (junctions, 8.3 names) rely on the guard plus the check for links in the destination path.
-
-## Layout
-
-| Path | Role |
-|---|---|
-| `native/` | the C++ backend: `src/` (guard, engine, RAR5, sink, C API), `tests/`, `include/unpakz.h` |
-| `third_party/` | vendored libarchive and zlib-ng (see [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md)) |
-| `src/Unpakz.Interop` | P/Invoke wrapper and UI-support logic (selection, naming, errors, drag list, entry stream) |
-| `src/Unpakz.Presentation` | view-models for both windows (UI-free, testable) |
-| `src/Unpakz.Cli`, `src/Unpakz.App`, `src/Unpakz.Windows` | the command line, the WinForms windows, the COM drag source and registry code |
-| `tests/`, `harness/`, `scripts/`, `HARNESS.md` | the verification harness |
-| `docs/decisions/` | why things are the way they are |
-
-## Build and test
-
-```
-./harness.sh fast        # WSL: native library (optimised) + its tests, then the managed layers over it
-./harness.sh native      # WSL: native tests under AddressSanitizer + UBSan
-.\harness.ps1 fast       # Windows: MSVC native build + tests, then the managed projects and the UI tests
-.\scripts\package.ps1    # Windows: the release zips in artifacts\
+```powershell
+.\harness.ps1 fast
+.\scripts\package.ps1 -MakeNSIS 'C:\Program Files (x86)\NSIS\makensis.exe'
 ```
 
-Windows needs Visual Studio Build Tools (MSVC, CMake, Ninja) and the .NET SDK.
+The second command builds, tests and packages the release in `artifacts\`. Omit `-MakeNSIS` for portable downloads only. See [HARNESS.md](HARNESS.md) for the installer test and additional Linux checks.
 
-## Credits and licence
+## Architecture and license
 
-BSD-2-Clause, © 2026 Jean-Francois Bobier — see [LICENSE](LICENSE). Built on libarchive (BSD-2-Clause, several files under other permissive
-licences) and zlib-ng (zlib licence); the RAR 5 algorithm follows libarchive's reader. Details in [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
-No RARLAB or 7-Zip RAR source was used.
+The WinForms app and CLI target .NET Framework 4.8. The `Unpakz.Interop` and `Unpakz.Presentation` libraries connect them to the MSVC-built `unpakz_native.dll`. The [native API](native/include/unpakz.h) exposes listing, extraction and entry streaming. The DLL contains the path guard, destination writer, RAR5 decoder, libarchive and zlib-ng. The repository and internal assembly names retain the earlier Unpakz name.
+
+[BSD 2-Clause](LICENSE) · [Third-party notices](docs/THIRD-PARTY.md) · [Brand and Windows icon](docs/brand/README.md)

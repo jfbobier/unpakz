@@ -6,13 +6,22 @@
 #include <new>
 #include <string>
 
-#include "engine.h"
+#include <mutex>
+#include "entry_reader.h"
 
 using namespace unpakz;
 
+struct unpakz_session {
+    ArchiveSource source;
+    Limits limits;
+    std::uint64_t count = 0;
+    std::mutex gate;
+    EntryCursor idle;
+};
+
 namespace {
 
-constexpr const char* kVersion = "unpakz 0.2.0-native (libarchive 3.8.11, zlib-ng 2.2.5)";
+constexpr const char* kVersion = "ZipCurrent 1.0.0 (libarchive 3.8.11, zlib-ng 2.2.5)";
 
 void set_error(unpakz_error* e, Status s, const std::string& message, int volume = 0) {
     if (!e || e->struct_size < sizeof(unpakz_error)) return;
@@ -129,9 +138,55 @@ UNPAKZ_API unpakz_status unpakz_list(const char16_t* path, const unpakz_limits* 
     });
 }
 
-UNPAKZ_API unpakz_status unpakz_extract(const char16_t* path, const char16_t* destination, const unpakz_extract_options* o, unpakz_result* result, unpakz_error* error) {
+UNPAKZ_API unpakz_status unpakz_session_open(const char16_t* path, unpakz_entry_fn callback, void* user, unpakz_session** out, unpakz_error* error) {
+    if (out) *out = nullptr;
     return guarded(error, [&]() -> unpakz_status {
-        if (!path || !*path || !destination || !*destination || !o) return fail(error, Status::InvalidArgument, "path, destination and options are required");
+        if (!path || !*path || !callback || !out) return fail(error, Status::InvalidArgument, "invalid session arguments");
+        auto session = std::make_unique<unpakz_session>();
+        auto& src = session->source;
+        src.files = locate_volumes(path, session->limits.max_volumes);
+        if (src.files.empty()) throw Error(Status::Io, "no source volumes");
+        for (const auto& file : src.files) {
+            auto pin = std::make_shared<platform::RawFile>();
+            pin->open(file);
+            src.pinned.push_back(std::move(pin));
+        }
+        auto entries = list_archive(src, session->limits);
+        session->count = entries.size();
+        for (const auto& e : entries) {
+            unpakz_entry c{};
+            to_c_entry(e, c);
+            if (!callback(&c, user)) return fail(error, Status::Cancelled, "listing stopped by the caller");
+        }
+        *out = session.release();
+        return ok(error);
+    });
+}
+
+UNPAKZ_API void unpakz_session_close(unpakz_session* session) { delete session; }
+
+UNPAKZ_API unpakz_status unpakz_session_read(unpakz_session* session, uint64_t index, unpakz_data_fn callback, void* user, unpakz_error* error) {
+    return guarded(error, [&]() -> unpakz_status {
+        if (!session || !callback || index >= session->count) return fail(error, Status::InvalidArgument, "invalid stream request");
+        EntryCursor cursor;
+        {
+            std::lock_guard lock(session->gate);
+            cursor = std::move(session->idle);
+        }
+        // Never hold the gate during the callback. Failed or cancelled readers are discarded.
+        read_next_entry(cursor, session->source, index, session->limits,
+            [&](const std::uint8_t* d, std::size_t n) { return callback(d, n, user) != 0; });
+        if (cursor.next_index < session->count) {
+            std::lock_guard lock(session->gate);
+            session->idle = std::move(cursor);
+        }
+        return ok(error);
+    });
+}
+
+static unpakz_status extract_impl(const unpakz_session* session, const char16_t* path, const char16_t* destination, const unpakz_extract_options* o, unpakz_result* result, unpakz_error* error) {
+    return guarded(error, [&]() -> unpakz_status {
+        if ((!session && (!path || !*path)) || !destination || !*destination || !o) return fail(error, Status::InvalidArgument, "path, destination and options are required");
         if (o->struct_size < sizeof(unpakz_extract_options)) return fail(error, Status::InvalidArgument, "options struct has the wrong size");
         if (o->overwrite < UNPAKZ_OVERWRITE_FAIL || o->overwrite > UNPAKZ_OVERWRITE_REPLACE) return fail(error, Status::InvalidArgument, "unknown overwrite policy");
 
@@ -154,8 +209,9 @@ UNPAKZ_API unpakz_status unpakz_extract(const char16_t* path, const char16_t* de
         if (auto f = o->cancelled) opt.cancelled = [f, user]() { return f(user) != 0; };
 
         ArchiveSource src;
-        src.files = locate_volumes(path, opt.limits.max_volumes);
-        Result r = extract_archive(src, destination, opt);
+        if (!session) src.files = locate_volumes(path, opt.limits.max_volumes);
+        opt.distinguish_existing_files = session != nullptr;
+        Result r = extract_archive(session ? session->source : src, destination, opt);
         if (result && result->struct_size >= sizeof(unpakz_result)) {
             result->files = r.files;
             result->directories = r.directories;
@@ -164,6 +220,14 @@ UNPAKZ_API unpakz_status unpakz_extract(const char16_t* path, const char16_t* de
         }
         return ok(error);
     });
+}
+
+UNPAKZ_API unpakz_status unpakz_extract(const char16_t* path, const char16_t* destination, const unpakz_extract_options* o, unpakz_result* result, unpakz_error* error) {
+    return extract_impl(nullptr, path, destination, o, result, error);
+}
+
+UNPAKZ_API unpakz_status unpakz_session_extract(unpakz_session* session, const char16_t* destination, const unpakz_extract_options* o, unpakz_result* result, unpakz_error* error) {
+    return extract_impl(session, nullptr, destination, o, result, error);
 }
 
 UNPAKZ_API unpakz_status unpakz_read_entry(const char16_t* path, uint64_t entry_index, const unpakz_limits* limits, unpakz_data_fn callback, void* user, unpakz_error* error) {

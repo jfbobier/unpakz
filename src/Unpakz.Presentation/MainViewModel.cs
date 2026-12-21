@@ -19,7 +19,7 @@ public sealed class MainViewModel : IDisposable
     private readonly IPrompt _prompt;
     private readonly Func<string, ArchiveSession> _opener;
     private CancellationTokenSource? _cts;
-    private string _status = "Open or drop a .zip, .rar or .tar.gz file.";
+    private string _status = "Ctrl+O to open an archive";
     private double _progress;
     private bool _busy;
 
@@ -67,15 +67,18 @@ public sealed class MainViewModel : IDisposable
 
     public bool TryOpen(string path)
     {
+        if (IsBusy) return false;
         Close();
+        LastStatus = null;
+        Progress = 0;
         try
         {
             var source = _opener(path);
             Source = source;
+            var details = Describe(source);
             ArchivePath = Path.GetFullPath(path);
-            Details = Describe(source);
+            Details = details;
             Summary = Path.GetFileName(ArchivePath) + " · " + Details;
-            LastStatus = null;
             Status = "Ready.";
             Changed?.Invoke(nameof(Summary));
             Changed?.Invoke(nameof(IsOpen));
@@ -83,6 +86,8 @@ public sealed class MainViewModel : IDisposable
         }
         catch (Exception ex) when (ex is UnpakzException or IOException or UnauthorizedAccessException)
         {
+            Close();
+            LastStatus = RunStatus.Failed;
             Status = FriendlyErrors.Describe(ex);
             Changed?.Invoke(nameof(IsOpen));
             return false;
@@ -138,8 +143,10 @@ public sealed class MainViewModel : IDisposable
 
     private async Task RunAsync(string destination, IReadOnlyCollection<int>? selection)
     {
-        if (!IsOpen || IsBusy) return;
+        var session = Source;
+        if (session is null || IsBusy) return;
         var context = SynchronizationContext.Current;      // dialogs must be shown on the thread that started the operation
+        LastStatus = null;
         IsBusy = true;
         Status = "Extracting…";                  // before the first progress event, so no listener sees "Ready." while busy
         Progress = 0;
@@ -147,13 +154,14 @@ public sealed class MainViewModel : IDisposable
         try
         {
             var progress = new ImmediateProgress<ExtractionProgress>(p => Progress = p.TotalBytes > 0 ? Math.Min(1.0, (double)p.BytesWritten / p.TotalBytes) : 0);
-            var outcome = await ExtractionRunner.RunAsync(Source!, destination, selection, OverwritePolicy.Fail, progress, _cts.Token).ConfigureAwait(false);
+            var outcome = await ExtractionRunner.RunAsync(session, destination, selection, OverwritePolicy.Fail, progress, _cts.Token).ConfigureAwait(false);
 
-            if (outcome.Status == RunStatus.Failed && outcome.Error == UnpakzStatus.Conflict
+            if (outcome.Status == RunStatus.Failed && outcome.Error == UnpakzStatus.DestinationExists
+                && !_cts.IsCancellationRequested
                 && Ask(context, "Some files already exist in " + destination + ". Replace them?"))
             {
                 Progress = 0;
-                outcome = await ExtractionRunner.RunAsync(Source!, destination, selection, OverwritePolicy.Replace, progress, _cts.Token).ConfigureAwait(false);
+                outcome = await ExtractionRunner.RunAsync(session, destination, selection, OverwritePolicy.Replace, progress, _cts.Token).ConfigureAwait(false);
             }
 
             if (outcome.Status == RunStatus.Success) Progress = 1;
@@ -199,11 +207,13 @@ public sealed class MainViewModel : IDisposable
     {
         if (file is null) throw new ArgumentNullException(nameof(file));
         var session = Source ?? throw new InvalidOperationException("No archive is open.");
+        if (!file.BelongsTo(session)) throw new UnpakzException(UnpakzStatus.Io, "The archive changed. Start the drag again.");
         return EntryStream.Open(session, session.Entries[file.EntryIndex]);
     }
 
     private void Close()
     {
+        Source?.Dispose();
         Source = null;
         ArchivePath = null;
         Summary = string.Empty;

@@ -154,7 +154,7 @@ public class ViewModelTests
         var started = new TaskCompletionSource();
         m.Changed += n => { if (n == nameof(MainViewModel.Progress) && m.Progress > 0) started.TrySetResult(); };
         var run = m.ExtractAllAsync();
-        await Task.WhenAny(started.Task, Task.Delay(5000));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         m.Cancel();
         await run;
         Assert.True(m.LastStatus is RunStatus.Cancelled or RunStatus.Success);

@@ -6,6 +6,7 @@ corpus/external/
 corpus/generated/
 bench/BenchmarkDotNet.Artifacts/
 tools/
+!native/tools/
 __pycache__/
 obj-win/
 bin-win/

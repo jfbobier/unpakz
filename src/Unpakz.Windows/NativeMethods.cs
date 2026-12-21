@@ -6,6 +6,9 @@ namespace Unpakz.Windows;
 
 internal static class NativeMethods
 {
+    [DllImport("shell32.dll")]
+    internal static extern void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
+
     private const uint GmemMoveable = 0x0002;
 
     [DllImport("user32.dll", EntryPoint = "RegisterClipboardFormatW", CharSet = CharSet.Unicode, SetLastError = true)]

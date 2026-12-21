@@ -21,7 +21,7 @@ public:
 };
 
 std::unique_ptr<Volume> memory_volume(const std::uint8_t* data, std::size_t size);
-std::unique_ptr<Volume> file_volume(const std::u16string& path);   // throws Error(Io)
+std::unique_ptr<Volume> file_volume(const std::u16string& path, const platform::RawFile* original = nullptr);   // throws Error(Io)
 
 bool has_signature(const std::uint8_t* data, std::size_t size);
 bool has_rar4_signature(const std::uint8_t* data, std::size_t size);

@@ -8,17 +8,17 @@ using Unpakz.Interop;
 
 namespace Unpakz.Cli;
 
-/// <summary>Command line: unpakz l|x|t archive [options]. Returns 0 on success, 1 on an archive/IO error, 2 on bad usage, 130 if cancelled.</summary>
+/// <summary>Command line: zipcurrent-cli l|x|t archive [options]. Returns 0 on success, 1 on an archive/IO error, 2 on bad usage, 130 if cancelled.</summary>
 public static class CliApp
 {
     public const int Ok = 0, Failed = 1, Usage = 2, Cancelled = 130;
 
-    private const string Help = @"unpakz - extraction-only ZIP, RAR and tar.gz tool (EXPERIMENTAL)
+    private const string Help = @"ZipCurrent 1.0.0 - stream ZIP, RAR and tar.gz archives
 
 Usage:
-  unpakz l <archive>                      list contents
-  unpakz t <archive>                      test: decode everything, check checksums, write nothing
-  unpakz x <archive> [paths...] [options] extract (all, or only the given files/folders)
+  zipcurrent-cli l <archive>                      list contents
+  zipcurrent-cli t <archive>                      test: decode everything, check checksums, write nothing
+  zipcurrent-cli x <archive> [paths...] [options] extract (all, or only the given files/folders)
 
 Options for x:
   -o <folder>     destination (default: a folder named after the archive, next to it)
@@ -34,11 +34,11 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
         if (error is null) throw new ArgumentNullException(nameof(error));
 
         if (args.Length == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help") { output.WriteLine(Help); return args.Length == 0 ? Usage : Ok; }
-        if (args[0] == "--version") { output.WriteLine("unpakz 0.2.0 (experimental)"); return Ok; }
-        if (args.Length < 2) { error.WriteLine("Missing archive. Try: unpakz --help"); return Usage; }
+        if (args[0] == "--version") { output.WriteLine("ZipCurrent 1.0.0"); return Ok; }
+        if (args.Length < 2) { error.WriteLine("Missing archive. Try: zipcurrent-cli --help"); return Usage; }
 
         var command = args[0];
-        if (command != "l" && command != "x" && command != "t") { error.WriteLine("Unknown command '" + command + "'. Try: unpakz --help"); return Usage; }
+        if (command != "l" && command != "x" && command != "t") { error.WriteLine("Unknown command '" + command + "'. Try: zipcurrent-cli --help"); return Usage; }
 
         string? destination = null;
         var policy = OverwritePolicy.Fail;
@@ -62,7 +62,7 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
 
         try
         {
-            var session = ArchiveSession.Open(args[1]);
+            using var session = ArchiveSession.Open(args[1]);
             switch (command)
             {
                 case "l": return List(session, output);
@@ -111,11 +111,12 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
             if (e.Kind != EntryKind.File) continue;
             try
             {
-                NativeArchive.ReadEntry(session.Path, e.Index, (_, __) => !ct.IsCancellationRequested);     // decode and verify, discard the bytes
+                session.ReadEntry(e.Index, (_, __) => !ct.IsCancellationRequested);     // decode and verify, discard the bytes
                 tested++;
             }
             catch (UnpakzException ex)
             {
+                ct.ThrowIfCancellationRequested();
                 failures++;
                 error.WriteLine(Sanitize(e.Name) + ": " + FriendlyErrors.Describe(ex));
             }
@@ -146,7 +147,7 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
             options.Filter = e => keep.Contains((int)e.Index);
         }
 
-        var result = NativeArchive.Extract(session.Path, destination, options);
+        var result = session.Extract(destination, options);
         output.WriteLine(result.Files.ToString(CultureInfo.InvariantCulture) + " file(s) extracted to " + destination);
         if (result.Skipped > 0) output.WriteLine(result.Skipped.ToString(CultureInfo.InvariantCulture) + " skipped (links, special files or files that already existed)");
         return Ok;

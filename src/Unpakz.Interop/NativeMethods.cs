@@ -7,7 +7,30 @@ namespace Unpakz.Interop;
 internal static class NativeMethods
 {
     private const string Dll = "unpakz_native.dll";
-    internal const uint ExpectedAbiVersion = 1;
+    internal const uint ExpectedAbiVersion = 2;
+
+    internal sealed class SessionHandle : SafeHandle
+    {
+        public SessionHandle() : base(IntPtr.Zero, true) { }
+        public override bool IsInvalid => handle == IntPtr.Zero;
+        protected override bool ReleaseHandle()
+        {
+            unpakz_session_close(handle);
+            return true;
+        }
+    }
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
+    internal static extern int unpakz_session_open(string path, EntryCallback callback, IntPtr user, out SessionHandle session, ref NativeError error);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void unpakz_session_close(IntPtr session);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
+    internal static extern int unpakz_session_extract(SessionHandle session, string destination, ref NativeExtractOptions options, ref NativeResult result, ref NativeError error);
+
+    [DllImport(Dll, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int unpakz_session_read(SessionHandle session, ulong index, DataCallback callback, IntPtr user, ref NativeError error);
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     internal delegate int EntryCallback(ref NativeEntry entry, IntPtr user);

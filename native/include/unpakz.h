@@ -26,7 +26,7 @@ extern "C" {
 #define UNPAKZ_API
 #endif
 
-#define UNPAKZ_ABI_VERSION 1u
+#define UNPAKZ_ABI_VERSION 2u
 
 typedef enum unpakz_status {
     UNPAKZ_OK = 0,
@@ -39,7 +39,8 @@ typedef enum unpakz_status {
     UNPAKZ_IO = 7,             /* the operating system refused (disk full, access denied, ...) */
     UNPAKZ_CANCELLED = 8,
     UNPAKZ_INVALID_ARGUMENT = 9,
-    UNPAKZ_INTERNAL = 10       /* a bug: an unexpected exception was caught at the boundary */
+    UNPAKZ_INTERNAL = 10,      /* a bug: an unexpected exception was caught at the boundary */
+    UNPAKZ_DESTINATION_EXISTS = 11 /* session preflight found replaceable output files */
 } unpakz_status;
 
 typedef enum unpakz_entry_kind {
@@ -125,6 +126,14 @@ typedef struct unpakz_result {
     uint64_t bytes;
     uint64_t skipped; /* links, special files, existing files that were skipped */
 } unpakz_result;
+
+/* One owned session pins every original volume. Close after the last operation.
+ * Sequential stream requests share a forward reader. Other requests use independent cursors. */
+typedef struct unpakz_session unpakz_session;
+UNPAKZ_API unpakz_status unpakz_session_open(const char16_t* path, unpakz_entry_fn callback, void* user, unpakz_session** out, unpakz_error* error);
+UNPAKZ_API unpakz_status unpakz_session_extract(unpakz_session* session, const char16_t* destination, const unpakz_extract_options* options, unpakz_result* result, unpakz_error* error);
+UNPAKZ_API unpakz_status unpakz_session_read(unpakz_session* session, uint64_t index, unpakz_data_fn callback, void* user, unpakz_error* error);
+UNPAKZ_API void unpakz_session_close(unpakz_session* session);
 
 UNPAKZ_API uint32_t unpakz_abi_version(void);
 UNPAKZ_API const char* unpakz_library_version(void); /* UTF-8, static storage */

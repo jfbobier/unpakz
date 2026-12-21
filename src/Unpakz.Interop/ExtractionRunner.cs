@@ -66,7 +66,7 @@ public static class ExtractionRunner
 
         try
         {
-            var result = await Task.Run(() => NativeArchive.Extract(session.Path, destination, options), cancellationToken).ConfigureAwait(false);
+            var result = await Task.Run(() => session.Extract(destination, options), cancellationToken).ConfigureAwait(false);
             return new RunOutcome(RunStatus.Success, Summarize(result, destination), result);
         }
         catch (OperationCanceledException ex)

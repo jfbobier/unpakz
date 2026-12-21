@@ -7,8 +7,8 @@ case "$mode" in
   fast)
     # native library (optimised, no sanitizers) + its tests, then the managed layers over it
     UNPAKZ_NATIVE_BUILD=release scripts/native-test.sh
-    dotnet build Unpakz.slnx -c Release --nologo -v q -warnaserror
-    dotnet test Unpakz.slnx -c Release --nologo --no-build -v q
+    dotnet build tests/Unpakz.Interop.Tests -c Release --nologo -v q -warnaserror
+    dotnet test tests/Unpakz.Interop.Tests -c Release --nologo --no-build -v q
     ;;
   native)
     scripts/native-test.sh             # Debug + AddressSanitizer + UBSan

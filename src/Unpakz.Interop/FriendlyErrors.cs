@@ -40,7 +40,8 @@ public static class FriendlyErrors
             case UnpakzStatus.LimitExceeded: return "The archive exceeds a safety limit. (" + detail + ")";
             case UnpakzStatus.UnsafePath:
                 return "The archive contains a file that would be written outside the chosen folder or in an unsafe way, so it was refused. Nothing was extracted. (" + detail + ")";
-            case UnpakzStatus.Conflict: return "A file already exists or two files in the archive collide. (" + detail + ")";
+            case UnpakzStatus.DestinationExists: return "The destination already contains files with the same names.";
+            case UnpakzStatus.Conflict: return "The file or folder names conflict. (" + detail + ")";
             case UnpakzStatus.Io: return "A file operation failed: " + detail;
             default: return detail;
         }

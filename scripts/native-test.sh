@@ -8,6 +8,9 @@ export ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 UBSAN_OPTIONS=print_stacktra
 if [ ! -f $B/CMakeCache.txt ]; then
   cmake -S native -B $B -G "Unix Makefiles" $CFG </dev/null >$B.configure.log 2>&1 || { cat $B.configure.log | tail -20; echo NATIVE-BUILD-ERROR; exit 1; }
 fi
-if ! cmake --build $B -j"$(nproc)" </dev/null 2>&1 | tail -40 | tee $B.build.log | grep -q "error"; then :; fi
-if grep -q "error" $B.build.log; then cat $B.build.log; echo NATIVE-BUILD-ERROR; exit 1; fi
-if ctest --test-dir $B --output-on-failure --timeout 600 ${UNPAKZ_CTEST_FILTER:+-R "$UNPAKZ_CTEST_FILTER"} </dev/null; then echo NATIVE-PASS; else echo NATIVE-FAIL; exit 1; fi
+if ! cmake --build "$B" -j"$(nproc)" </dev/null >"$B.build.log" 2>&1; then
+  tail -60 "$B.build.log"
+  echo NATIVE-BUILD-ERROR
+  exit 1
+fi
+if ctest --test-dir $B --output-on-failure --no-tests=error --timeout 600 ${UNPAKZ_CTEST_FILTER:+-R "$UNPAKZ_CTEST_FILTER"} </dev/null; then echo NATIVE-PASS; else echo NATIVE-FAIL; exit 1; fi

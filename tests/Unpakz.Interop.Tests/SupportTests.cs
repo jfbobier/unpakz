@@ -77,13 +77,13 @@ public class SupportTests
     public void Registration_writes_only_per_user_keys_and_never_the_protected_choice()
     {
         var reg = new FakeRegistry();
-        FileAssociationPlan.Build(@"C:\Apps\Unpakz\Unpakz.exe").Apply(reg);
+        FileAssociationPlan.Build(@"C:\Apps\ZipCurrent\ZipCurrent.exe").Apply(reg);
         Assert.All(reg.Sets, s => Assert.StartsWith("Software\\", s.Key, StringComparison.Ordinal));
         Assert.DoesNotContain(reg.Sets, s => s.Key.Contains("UserChoice", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(reg.Sets, s => s.Key.EndsWith(@"shell\open\command", StringComparison.Ordinal) && s.Value == "\"C:\\Apps\\Unpakz\\Unpakz.exe\" \"%1\"");
+        Assert.Contains(reg.Sets, s => s.Key.EndsWith(@"shell\open\command", StringComparison.Ordinal) && s.Value == "\"C:\\Apps\\ZipCurrent\\ZipCurrent.exe\" \"%1\"");
         Assert.Contains(reg.Sets, s => s.Key == @"Software\Classes\.tgz\OpenWithProgids");
         FileAssociationPlan.Remove(reg);
-        Assert.Contains(@"Software\Classes\Unpakz.Archive", reg.Deleted);
+        Assert.Contains(@"Software\Classes\ZipCurrent.Archive", reg.Deleted);
         Assert.Throws<ArgumentException>(() => FileAssociationPlan.Build("relative.exe"));
         Assert.Throws<ArgumentException>(() => FileAssociationPlan.Build("C:\\a\"b.exe"));
     }

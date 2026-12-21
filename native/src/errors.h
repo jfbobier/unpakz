@@ -16,6 +16,7 @@ enum class Status {
     Io = 7,
     Cancelled = 8,
     InvalidArgument = 9,
+    DestinationExists = 11,
 };
 
 class Error : public std::runtime_error {

@@ -47,10 +47,13 @@ void RawFile::close() noexcept {
     if (handle_) CloseHandle(handle_);
     handle_ = nullptr;
 }
-void RawFile::open(const std::u16string& path) {
+void RawFile::open(const std::u16string& path, const RawFile* original) {
     close();
-    HANDLE h = CreateFileW(win_path(path).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
-                           FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+    // A fresh handle to the SAME file object gets its own seek position, even after a rename.
+    constexpr DWORD sharing = FILE_SHARE_READ | FILE_SHARE_DELETE;
+    HANDLE h = original ? ReOpenFile(original->handle_, GENERIC_READ, sharing, FILE_FLAG_SEQUENTIAL_SCAN)
+                        : CreateFileW(win_path(path).c_str(), GENERIC_READ, sharing, nullptr, OPEN_EXISTING,
+                                      FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
     if (h == INVALID_HANDLE_VALUE) throw win_error("cannot open archive");
     handle_ = h;
 }
@@ -78,9 +81,11 @@ void RawFile::close() noexcept {
     if (fd_ >= 0) ::close(fd_);
     fd_ = -1;
 }
-void RawFile::open(const std::u16string& path) {
+void RawFile::open(const std::u16string& path, const RawFile* original) {
     close();
-    fd_ = ::open(posix_path(path).c_str(), O_RDONLY | O_CLOEXEC);
+    // The non-shipping Linux test host also needs independent seek offsets.
+    auto name = original ? "/proc/self/fd/" + std::to_string(original->fd_) : posix_path(path);
+    fd_ = ::open(name.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd_ < 0) throw Error(Status::Io, std::string("cannot open archive: ") + std::strerror(errno));
 }
 std::size_t RawFile::read(void* buffer, std::size_t size) {

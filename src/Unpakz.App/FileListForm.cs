@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
@@ -36,6 +37,10 @@ internal sealed class FileListForm : Form
         AutoScaleMode = AutoScaleMode.Dpi;
         KeyPreview = true;
 
+        WindowStyle.Apply(this, _extract);
+        _filter.AccessibleName = "Find files";
+        _filter.Dock = DockStyle.None;
+        _filter.Anchor = AnchorStyles.Left | AnchorStyles.Right;
         _list.Columns.Add("Name", 320);
         _list.Columns.Add("Size", 90, HorizontalAlignment.Right);
         _list.Columns.Add("Modified", 130);
@@ -43,16 +48,18 @@ internal sealed class FileListForm : Form
         _list.RetrieveVirtualItem += OnRetrieve;
         _list.ColumnClick += OnColumnClick;
         _list.ItemDrag += OnItemDrag;
-        _list.SelectedIndexChanged += (_, _) => UpdateButtons();
+        _list.SelectedIndexChanged += OnSelectionChanged;
         _list.VirtualListSize = _model.RowCount;
         _list.Resize += (_, _) => FitNameColumn();
         Shown += (_, _) => FitNameColumn();
 
-        var top = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 2, AutoSize = true, Padding = new Padding(10, 10, 10, 6) };
+        var top = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 3, AutoSize = true, Padding = new Padding(10, 10, 10, 6) };
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        top.Controls.Add(_filter, 0, 0);
-        top.Controls.Add(_extract, 1, 0);
+        top.Controls.Add(new Label { Text = "&Find files", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
+        top.Controls.Add(_filter, 1, 0);
+        top.Controls.Add(_extract, 2, 0);
 
         var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(10, 6, 10, 8) };
         bottom.Controls.Add(_count);
@@ -65,13 +72,27 @@ internal sealed class FileListForm : Form
         _extract.Click += async (_, _) => await ExtractSelectedAsync();
         KeyDown += async (_, e) =>
         {
-            if (e.Control && e.KeyCode == Keys.A) { SelectAll(); e.Handled = true; }
+            if (e.Control && e.KeyCode == Keys.F) { _filter.Focus(); _filter.SelectAll(); e.SuppressKeyPress = true; }
+            else if (_list.Focused && e.Control && e.KeyCode == Keys.A) { SelectAll(); e.SuppressKeyPress = true; }
             else if (e.KeyCode == Keys.Enter && _list.Focused) { e.Handled = true; await ExtractSelectedAsync(); }
             else if (e.KeyCode == Keys.Escape) Close();
         };
-        _main.Changed += name => { if (name == nameof(MainViewModel.IsBusy) && IsHandleCreated && !IsDisposed) BeginInvoke(UpdateButtons); };
+        _main.Changed += OnMainChanged;
 
         UpdateButtons();
+    }
+
+    private void OnMainChanged(string name)
+    {
+        if (name != nameof(MainViewModel.IsBusy) || !IsHandleCreated || IsDisposed) return;
+        try { BeginInvoke(UpdateButtons); }
+        catch (InvalidOperationException) when (IsDisposed || !IsHandleCreated) { }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _main.Changed -= OnMainChanged;
+        base.Dispose(disposing);
     }
 
     /// <summary>The Name column takes whatever width the other columns leave, so nothing needs a horizontal scrollbar.</summary>
@@ -101,9 +122,27 @@ internal sealed class FileListForm : Form
         var column = (ListColumn)index;
         _ascending = column == _sortColumn ? !_ascending : true;
         _sortColumn = column;
+        // Sorting reorders the existing ListRow objects, including implied folders.
+        var picked = new HashSet<ListRow>(Selected().Select(_model.GetRow));
         _model.SortBy(column, _ascending);
-        Refill();
+        _list.BeginUpdate();
+        _list.SelectedIndexChanged -= OnSelectionChanged;
+        try
+        {
+            Refill();
+            if (picked.Count > 0)
+                for (var i = 0; i < _model.RowCount; i++)
+                    if (picked.Contains(_model.GetRow(i))) _list.SelectedIndices.Add(i);
+        }
+        finally
+        {
+            _list.EndUpdate();
+            _list.SelectedIndexChanged += OnSelectionChanged;
+            UpdateButtons();
+        }
     }
+
+    private void OnSelectionChanged(object? sender, EventArgs e) => UpdateButtons();
 
     private void Refill()
     {
@@ -116,8 +155,17 @@ internal sealed class FileListForm : Form
     private void SelectAll()
     {
         _list.BeginUpdate();
-        for (var i = 0; i < _list.VirtualListSize; i++) _list.SelectedIndices.Add(i);
-        _list.EndUpdate();
+        _list.SelectedIndexChanged -= OnSelectionChanged;
+        try
+        {
+            for (var i = 0; i < _list.VirtualListSize; i++) _list.SelectedIndices.Add(i);
+        }
+        finally
+        {
+            _list.EndUpdate();
+            _list.SelectedIndexChanged += OnSelectionChanged;
+            UpdateButtons();
+        }
     }
 
     private int[] Selected() => [.. _list.SelectedIndices.Cast<int>()];
@@ -129,7 +177,7 @@ internal sealed class FileListForm : Form
         var rows = Selected();
         if (rows.Length == 0 || _main.IsBusy) return;
         var drag = _model.PrepareDrag(rows);
-        if (drag is null) { MessageBox.Show(this, _main.Status, "Unpakz", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        if (drag is null) { MessageBox.Show(this, _main.Status, "ZipCurrent", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
         using var data = new VirtualFileDataObject(drag.Items, _main.OpenDragStream);
         DoDragDrop(data, DragDropEffects.Copy);
     }

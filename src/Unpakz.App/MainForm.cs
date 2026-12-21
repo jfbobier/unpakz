@@ -29,14 +29,30 @@ internal sealed class MainForm : Form
     private readonly Label _status = new() { AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
     private readonly Button _cancel = new() { Text = "Cancel", AutoSize = true, Visible = false };
     private readonly Button _open = new() { Text = "Open another archive…", AutoSize = true };
-    private readonly LinkLabel _integration = new() { Text = "Show in Open with / Default apps", AutoSize = true };
+    private readonly LinkLabel _integration = new() { Text = "Open with / Default apps", AutoSize = true };
+    private int _renderPending;
     private Point _dragStart;
     private FileListForm? _list;
 
     public MainForm(MainViewModel model)
     {
         _model = model ?? throw new ArgumentNullException(nameof(model));
-        Text = "Unpakz";
+        Text = "ZipCurrent";
+        WindowStyle.Apply(this, _extractTo);
+        _title.UseMnemonic = _subtitle.UseMnemonic = _status.UseMnemonic = _extractNamed.UseMnemonic = false;
+        if (!SystemInformation.HighContrast)
+        {
+            foreach (var button in new[] { _extractNamed, _extractHere, _showFiles, _open, _cancel })
+            {
+                button.FlatStyle = FlatStyle.Flat;
+                button.FlatAppearance.BorderColor = Color.FromArgb(179, 198, 221);
+                button.FlatAppearance.MouseOverBackColor = Color.FromArgb(235, 245, 255);
+            }
+            _dragTile.BorderStyle = BorderStyle.None;
+            _dragTile.BackColor = Color.FromArgb(235, 245, 255);
+            _integration.LinkColor = Color.FromArgb(15, 83, 173);
+            _subtitle.ForeColor = Color.FromArgb(71, 91, 115);
+        }
         Name = "MainForm";
         _title.Name = "Title"; _subtitle.Name = "Subtitle"; _extractTo.Name = "ExtractTo"; _extractNamed.Name = "ExtractNamed";
         _extractHere.Name = "ExtractHere"; _showFiles.Name = "ShowFiles"; _dragTile.Name = "DragTile"; _dragLabel.Name = "DragLabel";
@@ -94,7 +110,11 @@ internal sealed class MainForm : Form
         root.Controls.Add(footer, 0, 6);
         Controls.Add(root);
 
-        _extractTo.Click += async (_, _) => await _model.ExtractAllAsync();
+        _extractTo.Click += async (_, _) =>
+        {
+            if (_model.IsOpen) await _model.ExtractAllAsync();
+            else PickArchive();
+        };
         _extractNamed.Click += async (_, _) => await _model.ExtractToNamedFolderAsync();
         _extractHere.Click += async (_, _) => await _model.ExtractHereAsync();
         _showFiles.Click += (_, _) => ShowFiles();
@@ -108,10 +128,10 @@ internal sealed class MainForm : Form
             c.MouseMove += OnTileMouseMove;
         }
 
-        DragEnter += (_, e) => e.Effect = e.Data?.GetDataPresent(DataFormats.FileDrop) == true ? DragDropEffects.Copy : DragDropEffects.None;
+        DragEnter += (_, e) => e.Effect = !_model.IsBusy && e.Data?.GetDataPresent(DataFormats.FileDrop) == true ? DragDropEffects.Copy : DragDropEffects.None;
         DragDrop += (_, e) =>
         {
-            if (e.Data?.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files) OpenArchive(files[0]);
+            if (!_model.IsBusy && e.Data?.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } files) OpenArchive(files[0]);
         };
         KeyDown += (_, e) =>
         {
@@ -119,7 +139,7 @@ internal sealed class MainForm : Form
             else if (e.Control && e.KeyCode == Keys.O) PickArchive();
         };
 
-        _model.Changed += _ => { if (IsHandleCreated && !IsDisposed) BeginInvoke(Render); };
+        _model.Changed += QueueRender;
         ApplyFonts();
         FitTitleHeight();
         Render();
@@ -137,15 +157,17 @@ internal sealed class MainForm : Form
     /// <summary>Opens an archive (from the command line, a drop, or the Open dialog).</summary>
     public void OpenArchive(string path)
     {
-        if (!_model.TryOpen(path)) { Render(); return; }
+        if (_model.IsBusy) return;
         _list?.Close();
         _list = null;
+        _model.TryOpen(path);
         Render();
     }
 
     private void PickArchive()
     {
-        using var dialog = new OpenFileDialog { Title = "Open archive", Filter = "Archives (*.zip;*.rar)|*.zip;*.rar|All files (*.*)|*.*" };
+        if (_model.IsBusy) return;
+        using var dialog = new OpenFileDialog { Title = "Open archive", Filter = "Archives (*.zip;*.rar;*.tar.gz;*.tgz)|*.zip;*.rar;*.tar.gz;*.tgz|All files (*.*)|*.*" };
         if (dialog.ShowDialog(this) == DialogResult.OK) OpenArchive(dialog.FileName);
     }
 
@@ -165,11 +187,11 @@ internal sealed class MainForm : Form
         try
         {
             ShellIntegration.Register(Application.ExecutablePath);
-            MessageBox.Show("Done. Open Settings > Default apps and choose Unpakz for .zip and/or .rar if you want it to open them by double-click.", "Unpakz", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:defaultapps") { UseShellExecute = true });
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException or System.ComponentModel.Win32Exception)
         {
-            MessageBox.Show(ex.Message, "Unpakz", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(ex.Message, "ZipCurrent", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -187,13 +209,44 @@ internal sealed class MainForm : Form
 
     private static string Shorten(string text, int max) => text.Length <= max ? text : text.Substring(0, max - 1) + "…";
 
+    private void QueueRender(string property)
+    {
+        if (!IsHandleCreated || IsDisposed || System.Threading.Interlocked.Exchange(ref _renderPending, 1) != 0) return;
+        try
+        {
+            BeginInvoke(new Action(() =>
+            {
+                System.Threading.Interlocked.Exchange(ref _renderPending, 0);
+                if (!IsDisposed) Render();
+            }));
+        }
+        catch (InvalidOperationException) when (IsDisposed || !IsHandleCreated)
+        {
+            System.Threading.Interlocked.Exchange(ref _renderPending, 0);
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _model.Changed -= QueueRender;
+            _tips.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+
     private void Render()
     {
         var open = _model.IsOpen;
         var idle = open && !_model.IsBusy;
-        _title.Text = open ? Path.GetFileName(_model.ArchivePath) : "No archive open";
-        _subtitle.Text = open ? _model.Details : "Drop a .zip, .rar or .tar.gz file here, or use Open.";
-        _extractTo.Enabled = idle;
+        _title.Text = open ? Path.GetFileName(_model.ArchivePath) : "Open an archive";
+        _subtitle.Text = open ? _model.Details : "ZIP, RAR, TAR.GZ and TGZ";
+        _extractTo.Text = open ? "Extract to…" : "Open archive…";
+        _extractTo.Enabled = !_model.IsBusy;
+        _extractHere.Visible = _extractNamed.Visible = _showFiles.Visible = _open.Visible = open;
+        _dragLabel.Text = open ? "Drag from here to a folder\nto extract all files" : "Drop an archive here";
+        _dragTile.Cursor = idle ? Cursors.Hand : Cursors.Default;
         _extractHere.Enabled = idle;
         _showFiles.Enabled = open;
         _extractNamed.Enabled = idle;
@@ -201,12 +254,13 @@ internal sealed class MainForm : Form
         _extractNamed.Text = open ? $"Extract to “{Shorten(folder, 18)}\\”" : "Extract to folder";
         _tips.SetToolTip(_extractNamed, open ? DestinationNaming.FolderNextTo(_model.ArchivePath!) : string.Empty);
         _tips.SetToolTip(_title, open ? _model.ArchivePath ?? string.Empty : string.Empty);
-        _dragTile.Enabled = idle;
-        _dragLabel.ForeColor = idle ? SystemColors.ControlText : SystemColors.GrayText;
+        _dragTile.Enabled = !_model.IsBusy;
+        _dragLabel.ForeColor = ForeColor;
         _progress.Value = (int)Math.Max(0, Math.Min(1000, _model.Progress * 1000));
         _progress.Visible = _model.IsBusy || _model.Progress > 0;
         _status.Text = _model.Status;
-        _status.ForeColor = _model.LastStatus == RunStatus.Failed ? Color.Firebrick : SystemColors.ControlText;
+        _status.ForeColor = !SystemInformation.HighContrast && _model.LastStatus == RunStatus.Failed
+            ? Color.Firebrick : ForeColor;
         _cancel.Visible = _model.IsBusy;
         _open.Enabled = !_model.IsBusy;
     }

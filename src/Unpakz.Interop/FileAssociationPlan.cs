@@ -30,13 +30,12 @@ public sealed class RegistryWrite
 }
 
 /// <summary>
-/// What registering the app as an archive handler writes: everything under HKCU (no administrator rights), making Unpakz appear in
-/// "Open with" and in Settings > Default apps. It never writes the protected UserChoice keys: the user picks the default.
+/// The app applies this plan under HKCU and Setup uses HKLM. Windows controls the user's default.
 /// </summary>
 public sealed class FileAssociationPlan
 {
-    private const string ProgId = "Unpakz.Archive";
-    private const string AppKey = @"Software\Classes\Applications\Unpakz.exe";
+    private const string ProgId = "ZipCurrent.Archive";
+    private const string AppKey = @"Software\Classes\Applications\ZipCurrent.exe";
     private static readonly string[] Extensions = { ".zip", ".rar", ".tgz" };
 
     private FileAssociationPlan(IReadOnlyList<RegistryWrite> writes) => Writes = writes;
@@ -53,19 +52,20 @@ public sealed class FileAssociationPlan
         var command = "\"" + exePath + "\" \"%1\"";
         var w = new List<RegistryWrite>
         {
-            new(@"Software\Classes\" + ProgId, null, "Archive"),
+            new(@"Software\Classes\" + ProgId, null, "ZipCurrent archive"),
             new(@"Software\Classes\" + ProgId + @"\DefaultIcon", null, "\"" + exePath + "\",0"),
             new(@"Software\Classes\" + ProgId + @"\shell\open\command", null, command),
             new(AppKey + @"\shell\open\command", null, command),
-            new(AppKey, "FriendlyAppName", "Unpakz"),
-            new(@"Software\Unpakz\Capabilities", "ApplicationName", "Unpakz"),
-            new(@"Software\Unpakz\Capabilities", "ApplicationDescription", "Fast, safe, extraction-only ZIP, RAR and tar.gz tool."),
-            new(@"Software\RegisteredApplications", "Unpakz", @"Software\Unpakz\Capabilities"),
+            new(AppKey, "FriendlyAppName", "ZipCurrent"),
+            new(@"Software\ZipCurrent\Capabilities", "ApplicationName", "ZipCurrent"),
+            new(@"Software\ZipCurrent\Capabilities", "ApplicationDescription", "Browse and extract ZIP, RAR and tar.gz archives."),
+            new(@"Software\ZipCurrent\Capabilities", "ApplicationIcon", "\"" + exePath + "\",0"),
+            new(@"Software\RegisteredApplications", "ZipCurrent", @"Software\ZipCurrent\Capabilities"),
         };
 
         foreach (var ext in Extensions)
         {
-            w.Add(new(@"Software\Unpakz\Capabilities\FileAssociations", ext, ProgId));
+            w.Add(new(@"Software\ZipCurrent\Capabilities\FileAssociations", ext, ProgId));
             w.Add(new(@"Software\Classes\" + ext + @"\OpenWithProgids", ProgId, string.Empty));
             w.Add(new(AppKey + @"\SupportedTypes", ext, string.Empty));
         }
@@ -83,9 +83,9 @@ public sealed class FileAssociationPlan
     {
         if (registry is null) throw new ArgumentNullException(nameof(registry));
         foreach (var ext in Extensions) registry.DeleteValue(@"Software\Classes\" + ext + @"\OpenWithProgids", ProgId);
-        registry.DeleteValue(@"Software\RegisteredApplications", "Unpakz");
+        registry.DeleteValue(@"Software\RegisteredApplications", "ZipCurrent");
         registry.DeleteKeyTree(@"Software\Classes\" + ProgId);
         registry.DeleteKeyTree(AppKey);
-        registry.DeleteKeyTree(@"Software\Unpakz");
+        registry.DeleteKeyTree(@"Software\ZipCurrent\Capabilities");
     }
 }

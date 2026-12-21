@@ -37,6 +37,13 @@ public:
     virtual void read_data(const DataSink& sink) = 0;
 };
 
+struct EntryCursor {
+    std::unique_ptr<IEntryReader> reader;
+    std::uint64_t next_index = 0;
+};
+void read_next_entry(EntryCursor& cursor, const ArchiveSource& source, std::uint64_t index, const Limits& limits,
+                     const std::function<bool(const std::uint8_t*, std::size_t)>& sink);
+
 std::unique_ptr<IEntryReader> open_entries(const ArchiveSource& source, const Limits& limits, RarEngine rar5);
 
 }  // namespace unpakz

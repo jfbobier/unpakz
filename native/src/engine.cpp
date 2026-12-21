@@ -234,6 +234,7 @@ private:
     // Everything that can be decided against the file system is decided before the first byte is written.
     void preflight(const std::vector<PlannedItem>& plan) {
         std::set<std::u16string> checked;
+        bool replaceable = false;
         for (auto& item : plan) {
             // parents (and directory entries): nothing in the way, nothing redirected
             const auto last_slash = item.relative.rfind(u'/');
@@ -254,9 +255,14 @@ private:
             if (item.directory) continue;
             auto kind = fs_.get_kind(join_native(dest_, item.relative));
             if (kind == PathKind::None) continue;
+            if (kind == PathKind::File && o_.distinguish_existing_files && o_.overwrite == OverwritePolicy::Fail) {
+                replaceable = true;
+                continue; // a structural conflict elsewhere must take precedence over a prompt
+            }
             if (kind == PathKind::Directory || o_.overwrite == OverwritePolicy::Fail)
                 throw Error(Status::Conflict, "'" + narrow(item.relative) + "' already exists");
         }
+        if (replaceable) throw Error(Status::DestinationExists, "one or more destination files already exist");
     }
 
     void ensure_root() {
@@ -417,12 +423,21 @@ std::vector<EntryInfo> list_archive(const ArchiveSource& source, const Limits& l
 }
 
 void read_entry(const ArchiveSource& source, std::uint64_t index, const Limits& limits, const std::function<bool(const std::uint8_t*, std::size_t)>& sink) {
+    EntryCursor cursor;
+    read_next_entry(cursor, source, index, limits, sink);
+}
+
+void read_next_entry(EntryCursor& cursor, const ArchiveSource& source, std::uint64_t index, const Limits& limits,
+                     const std::function<bool(const std::uint8_t*, std::size_t)>& sink) {
     ScopedUtf8Locale utf8_names;
-    auto reader = open_entries(source, limits, RarEngine::Native);
+    auto& reader = cursor.reader;
+    if (!reader || index < cursor.next_index) {
+        reader = open_entries(source, limits, RarEngine::Native);
+        cursor.next_index = 0;
+    }
     EntryFacts facts;
-    std::uint64_t at = 0;
     while (reader->next(facts)) {
-        if (at++ != index) continue;
+        if (cursor.next_index++ != index) continue;
         if (facts.kind == EntryKind::Directory) return;
         if (facts.kind != EntryKind::File) throw Error(Status::InvalidArgument, "the entry is not a regular file");
         if (!facts.unsupported.empty()) throw Error(Status::Unsupported, facts.unsupported);

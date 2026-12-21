@@ -18,13 +18,14 @@ public enum UnpakzStatus
     Cancelled = 8,
     InvalidArgument = 9,
     Internal = 10,
+    DestinationExists = 11,
 }
 
 public enum EntryKind { File = 0, Directory = 1, Symlink = 2, Hardlink = 3, Special = 4 }
 
 public enum OverwritePolicy { Fail = 0, Skip = 1, Replace = 2 }
 
-/// <summary>Any failure reported by unpakz.dll, with its typed status.</summary>
+/// <summary>Any failure reported by unpakz_native.dll, with its typed status.</summary>
 public sealed class UnpakzException : Exception
 {
     public UnpakzException(UnpakzStatus status, string message, int volume = 0)
@@ -70,14 +71,14 @@ public sealed class ExtractResult
     public ulong Skipped { get; set; }
 }
 
-/// <summary>Managed face of unpakz.dll. All archive logic, limits and the path guard live in the native library.</summary>
+/// <summary>Managed face of unpakz_native.dll. All archive logic, limits and the path guard live in the native library.</summary>
 public static class NativeArchive
 {
     public static uint AbiVersion()
     {
         var v = NativeMethods.unpakz_abi_version();
         if (v != NativeMethods.ExpectedAbiVersion)
-            throw new UnpakzException(UnpakzStatus.Internal, $"unpakz.dll has ABI version {v}, this application expects {NativeMethods.ExpectedAbiVersion}.");
+            throw new UnpakzException(UnpakzStatus.Internal, $"unpakz_native.dll has ABI version {v}, this application expects {NativeMethods.ExpectedAbiVersion}.");
         return v;
     }
 
@@ -103,7 +104,29 @@ public static class NativeArchive
         return entries;
     }
 
+    internal static NativeMethods.SessionHandle OpenSession(string path, out IReadOnlyList<EntryInfo> listing)
+    {
+        AbiVersion();
+        var entries = new List<EntryInfo>();
+        Exception? failure = null;
+        NativeMethods.EntryCallback callback = (ref NativeMethods.NativeEntry e, IntPtr user) =>
+        {
+            try { entries.Add(Convert(ref e)); return 1; }
+            catch (Exception ex) { failure = ex; return 0; }
+        };
+        var error = NewError();
+        var status = NativeMethods.unpakz_session_open(path, callback, IntPtr.Zero, out var handle, ref error);
+        GC.KeepAlive(callback);
+        if (failure is not null) throw new UnpakzException(UnpakzStatus.Corrupt, "Invalid archive metadata.");
+        Throw(status, error);
+        listing = entries;
+        return handle;
+    }
+
     public static ExtractResult Extract(string path, string destination, ExtractOptions? options = null)
+        => ExtractCore(path, destination, options, null);
+
+    internal static ExtractResult ExtractCore(string path, string destination, ExtractOptions? options, NativeMethods.SessionHandle? handle)
     {
         if (path is null) throw new ArgumentNullException(nameof(path));
         if (destination is null) throw new ArgumentNullException(nameof(destination));
@@ -140,7 +163,9 @@ public static class NativeArchive
 
         var result = new NativeMethods.NativeResult { StructSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.NativeResult>() };
         var error = NewError();
-        var status = NativeMethods.unpakz_extract(path, destination, ref native, ref result, ref error);
+        var status = handle is null
+            ? NativeMethods.unpakz_extract(path, destination, ref native, ref result, ref error)
+            : NativeMethods.unpakz_session_extract(handle, destination, ref native, ref result, ref error);
         GC.KeepAlive(native.Filter);
         GC.KeepAlive(native.Progress);
         GC.KeepAlive(native.Cancelled);
@@ -156,6 +181,9 @@ public static class NativeArchive
     /// verified after the last byte, so a <see cref="UnpakzStatus.Corrupt"/> failure can arrive after bytes were delivered.
     /// </summary>
     public static void ReadEntry(string path, long entryIndex, Func<byte[], int, bool> sink)
+        => ReadCore(path, entryIndex, sink, null);
+
+    internal static void ReadCore(string path, long entryIndex, Func<byte[], int, bool> sink, NativeMethods.SessionHandle? handle)
     {
         if (path is null) throw new ArgumentNullException(nameof(path));
         if (sink is null) throw new ArgumentNullException(nameof(sink));
@@ -187,7 +215,9 @@ public static class NativeArchive
         };
 
         var error = NewError();
-        var status = NativeMethods.unpakz_read_entry(path, (ulong)entryIndex, IntPtr.Zero, callback, IntPtr.Zero, ref error);
+        var status = handle is null
+            ? NativeMethods.unpakz_read_entry(path, (ulong)entryIndex, IntPtr.Zero, callback, IntPtr.Zero, ref error)
+            : NativeMethods.unpakz_session_read(handle, (ulong)entryIndex, callback, IntPtr.Zero, ref error);
         GC.KeepAlive(callback);
         if (failure is not null) throw new InvalidOperationException("The receiver of the entry data failed.", failure);
         Throw(status, error);
@@ -228,6 +258,6 @@ public static class NativeArchive
         Kind = (EntryKind)e.Kind,
         Size = e.Size,
         SizeKnown = e.SizeKnown != 0,
-        LastWriteUtc = e.HasMtime != 0 ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(e.MtimeUnixSeconds) : null,
+        LastWriteUtc = e.HasMtime != 0 && e.MtimeUnixSeconds >= -11644473600L && e.MtimeUnixSeconds <= 253402300799L ? new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(e.MtimeUnixSeconds) : null,
     };
 }

@@ -1,21 +1,49 @@
-# Builds the release zips from a clean tree on Windows: unpakz-app-win-x64.zip, unpakz-cli-win-x64.zip, SHA256SUMS.txt (in artifacts\).
-param([string]$Version = "0.2.0")
-$ErrorActionPreference = "Stop"
-Set-Location -LiteralPath (Split-Path $PSScriptRoot -Parent)
-.\scripts\native-win.ps1 | Select-Object -Last 1
-foreach ($p in "src\Unpakz.App", "src\Unpakz.Cli") { dotnet build $p -c Release -warnaserror -v q; if ($LASTEXITCODE) { throw "build failed: $p" } }
-Remove-Item -Recurse -Force artifacts -ErrorAction SilentlyContinue
-New-Item -ItemType Directory artifacts\app, artifacts\cli | Out-Null
-$dlls = "Unpakz.Interop.dll", "unpakz_native.dll"
-Copy-Item "bin-win\Unpakz.App\Release\net48\Unpakz.exe", "bin-win\Unpakz.App\Release\net48\Unpakz.exe.config", "bin-win\Unpakz.App\Release\net48\Unpakz.Presentation.dll", "bin-win\Unpakz.App\Release\net48\Unpakz.Windows.dll" artifacts\app
-Copy-Item "bin-win\Unpakz.Cli\Release\net48\unpakz.exe", "bin-win\Unpakz.Cli\Release\net48\unpakz.exe.config" artifacts\cli
-foreach ($d in $dlls) { Copy-Item "bin-win\Unpakz.App\Release\net48\$d" artifacts\app; Copy-Item "bin-win\Unpakz.Cli\Release\net48\$d" artifacts\cli }
-foreach ($dir in "app", "cli") {
-  Copy-Item LICENSE, docs\THIRD-PARTY.md "artifacts\$dir"
-  Copy-Item third_party\libarchive\COPYING "artifacts\$dir\LICENSE-libarchive.txt"      # BSD-2-Clause requires the notices to travel with binaries
-  Copy-Item third_party\zlib-ng\LICENSE.md "artifacts\$dir\LICENSE-zlib-ng.txt"
-}
-Compress-Archive -Force -Path artifacts\app\* -DestinationPath artifacts\unpakz-app-win-x64.zip
-Compress-Archive -Force -Path artifacts\cli\* -DestinationPath artifacts\unpakz-cli-win-x64.zip
-Get-FileHash artifacts\*.zip -Algorithm SHA256 | % { $_.Hash.ToLower() + "  " + (Split-Path $_.Path -Leaf) } | Set-Content artifacts\SHA256SUMS.txt -Encoding ascii
-Get-Content artifacts\SHA256SUMS.txt
+# Build from a Windows checkout. Supply -MakeNSIS for the optional setup executable.
+param([string]$MakeNSIS, [switch]$SkipBuild)
+$ErrorActionPreference = 'Stop'
+Push-Location -LiteralPath (Split-Path $PSScriptRoot -Parent)
+try {
+    if (!$SkipBuild) { & .\harness.ps1 fast }
+    $version = ([xml](Get-Content -Raw Directory.Build.props)).Project.PropertyGroup[0].Version
+    if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Unexpected release version $version" }
+    $artifacts = New-Item -Path artifacts -ItemType Directory -Force
+    $staging = Join-Path $artifacts.FullName ('stage-' + [guid]::NewGuid().ToString('N'))
+    $outputs = @()
+    foreach ($kind in 'App','Cli') {
+        $target = New-Item -ItemType Directory -Path "$staging\$kind" -Force
+        $src = "bin-win\Unpakz.$kind\x64\Release\net48"
+        $exe = if ($kind -eq 'App') {'ZipCurrent.exe'} else {'zipcurrent-cli.exe'}
+        foreach ($file in $exe,"$exe.config",'Unpakz.Interop.dll','unpakz_native.dll') {
+            Copy-Item -LiteralPath "$src\$file" -Destination $target
+        }
+        if ($kind -eq 'App') {
+            Copy-Item -LiteralPath "$src\Unpakz.Presentation.dll","$src\Unpakz.Windows.dll" -Destination $target
+        }
+        Copy-Item -LiteralPath 'LICENSE','docs\THIRD-PARTY.md' -Destination $target
+        Copy-Item -LiteralPath 'third_party\libarchive\COPYING' -Destination "$target\LICENSE-libarchive.txt"
+        Copy-Item -LiteralPath 'third_party\zlib-ng\LICENSE.md' -Destination "$target\LICENSE-zlib-ng.txt"
+        $zip = Join-Path $artifacts.FullName "ZipCurrent-$version-$kind-win-x64.zip"
+        Compress-Archive -Force -Path "$target\*" -DestinationPath $zip
+        $outputs += $zip
+    }
+    if ($MakeNSIS) {
+        # Generate the all-users registrations from the same plan that the portable app tests use.
+        [void][Reflection.Assembly]::LoadFrom("$staging\App\Unpakz.Interop.dll")
+        $placeholder = 'C:\ZipCurrentPlaceholder\ZipCurrent.exe'
+        $plan = [Unpakz.Interop.FileAssociationPlan]::Build($placeholder)
+        $lines = foreach ($write in $plan.Writes) {
+            $value = $write.Value.Replace($placeholder,'$INSTDIR\ZipCurrent.exe')
+            "WriteRegStr SHCTX '`${REGBASE}$($write.Key)' '$($write.Name)' '$value'"
+        }
+        $lines | Set-Content -LiteralPath "$staging\associations.nsh" -Encoding ASCII
+        $setup = Join-Path $artifacts.FullName "ZipCurrent-$version-Setup-x64.exe"
+        & $MakeNSIS /V2 /WX "/DSTAGE=$staging" "/DVERSION=$version" "/DOUTPUT=$setup" scripts\installer.nsi
+        if ($LASTEXITCODE -or !(Test-Path -LiteralPath $setup)) { throw 'NSIS failed' }
+        $outputs += $setup
+        Set-Content -LiteralPath 'artifacts\last-stage.txt' -Value $staging -Encoding UTF8
+    }
+    Get-FileHash -LiteralPath $outputs -Algorithm SHA256 | ForEach-Object {
+        $_.Hash.ToLowerInvariant() + "  " + (Split-Path $_.Path -Leaf)
+    } | Set-Content -LiteralPath 'artifacts\SHA256SUMS.txt' -Encoding ASCII
+    Get-Content -LiteralPath 'artifacts\SHA256SUMS.txt'
+} finally { Pop-Location }

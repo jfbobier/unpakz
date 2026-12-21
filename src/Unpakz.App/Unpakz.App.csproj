@@ -4,10 +4,10 @@
     <TargetFramework>net48</TargetFramework>
     <PlatformTarget>x64</PlatformTarget>
     <UseWindowsForms>true</UseWindowsForms>
-    <AssemblyName>Unpakz</AssemblyName>
+    <AssemblyName>ZipCurrent</AssemblyName>
     <RootNamespace>Unpakz.App</RootNamespace>
+    <ApplicationIcon>ZipCurrent.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.2.0</Version>
   </PropertyGroup>
   <PropertyGroup>
     <!-- the native backend, built by scripts/native-win.ps1; it must sit next to the executable -->

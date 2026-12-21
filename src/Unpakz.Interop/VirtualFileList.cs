@@ -26,6 +26,8 @@ public sealed class VirtualFile
     public DateTime? LastWriteLocal { get; }
 
     public int EntryIndex { get; }
+    internal ArchiveSession? Owner { get; set; }
+    public bool BelongsTo(ArchiveSession session) => ReferenceEquals(Owner, session);
 }
 
 /// <summary>
@@ -54,12 +56,14 @@ public sealed class VirtualFileList
         var keep = selection is null ? null : EntrySelection.Expand(session.Entries, selection);
 
         var items = new List<VirtualFile>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seen = new Dictionary<string, EntryKind>(StringComparer.OrdinalIgnoreCase);
         var skipped = 0;
         foreach (var e in session.Entries)
         {
             if (keep is not null && !keep.Contains((int)e.Index)) continue;
             if (e.Kind != EntryKind.File && e.Kind != EntryKind.Directory) { skipped++; continue; }
+            if (e.Kind == EntryKind.File && !e.SizeKnown)
+                throw new UnpakzException(UnpakzStatus.Unsupported, "A file has no declared size. Use \"Extract to…\" instead.");
 
             if (e.RelativePath.Length == 0)
             {
@@ -71,12 +75,21 @@ public sealed class VirtualFileList
             var path = e.RelativePath.Replace('/', '\\');
             if (path.Length > MaxDescriptorName)
                 throw new UnpakzException(UnpakzStatus.LimitExceeded, "A path is too long to drag out. Use \"Extract to…\" instead.");
-            if (!seen.Add(path) && e.Kind == EntryKind.File) throw new UnpakzException(UnpakzStatus.Conflict, "Two entries have the same name.");
+            if (seen.TryGetValue(path, out var previous))
+            {
+                if (previous == EntryKind.Directory && e.Kind == EntryKind.Directory) continue;
+                throw new UnpakzException(UnpakzStatus.Conflict, "Two entries have the same name.");
+            }
+            seen.Add(path, e.Kind);
 
             items.Add(new VirtualFile(path, e.Kind == EntryKind.Directory, e.Kind == EntryKind.Directory ? 0 : (long)Math.Min(e.Size, long.MaxValue),
-                e.LastWriteUtc?.ToLocalTime(), (int)e.Index));
+                e.LastWriteUtc?.ToLocalTime(), (int)e.Index) { Owner = session });
         }
 
+        // The Shell creates a missing parent for a child file. Offering that parent later
+        // triggers a spurious folder replacement prompt. Keep file order and native indexes.
+        if (items.Any(item => item.IsDirectory))
+            items = items.OrderBy(item => item.IsDirectory ? item.RelativePath.Length : int.MaxValue).ToList();
         return new VirtualFileList(items, skipped);
     }
 }

@@ -23,6 +23,7 @@ internal sealed class StreamAdapter : IStream, IDisposable
     private readonly Action<StreamAdapter>? _onDispose;
     private long _position;
     private bool _disposed;
+    private bool _verified;
 
     internal StreamAdapter(Stream inner, long length, Action<StreamAdapter>? onDispose = null)
     {
@@ -46,22 +47,39 @@ internal sealed class StreamAdapter : IStream, IDisposable
     public void Read(byte[] pv, int cb, IntPtr pcbRead)
     {
         if (pv is null) throw new ArgumentNullException(nameof(pv));
+        if (pcbRead != IntPtr.Zero) Marshal.WriteInt32(pcbRead, 0);
+        var total = ReadVerified(pv, Math.Min(cb, pv.Length));
+        if (pcbRead != IntPtr.Zero) Marshal.WriteInt32(pcbRead, total);
+    }
+
+    // Decoder chunks can end mid-request. Do not expose that boundary as EOF, or
+    // acknowledge the advertised final byte until the producer has checked the CRC.
+    private int ReadVerified(byte[] buffer, int count)
+    {
+        if (count <= 0 || _verified) return 0;
         var total = 0;
         try
         {
-            if (!_disposed && cb > 0)
+            if (_disposed) throw new ObjectDisposedException(nameof(StreamAdapter));
+            while (total < count && _position < _length)
             {
-                // a short read is legal for IStream, but returning what the decoder has ready keeps the shell's copy loop simple
-                total = _inner.Read(pv, 0, Math.Min(cb, pv.Length));
-                _position += total;
+                var n = _inner.Read(buffer, total, (int)Math.Min(count - total, _length - _position));
+                if (n == 0) throw new EndOfStreamException("The file ended before its advertised size.");
+                total += n;
+                _position += n;
             }
+
+            if (_position == _length)
+            {
+                if (_inner.ReadByte() != -1) throw new IOException("The file exceeds its advertised size.");
+                _verified = true;
+            }
+            return total;
         }
         catch (Exception ex)
         {
             throw new COMException($"The file could not be read: {ex.Message}", StgEReadFault);
         }
-
-        if (pcbRead != IntPtr.Zero) Marshal.WriteInt32(pcbRead, total);
     }
 
     public void Seek(long dlibMove, int dwOrigin, IntPtr plibNewPosition)
@@ -79,9 +97,8 @@ internal sealed class StreamAdapter : IStream, IDisposable
         var skip = new byte[8192];
         while (_position < target)
         {
-            var n = _inner.Read(skip, 0, (int)Math.Min(skip.Length, target - _position));
+            var n = ReadVerified(skip, (int)Math.Min(skip.Length, target - _position));
             if (n == 0) break;
-            _position += n;
         }
 
         if (plibNewPosition != IntPtr.Zero) Marshal.WriteInt64(plibNewPosition, _position);
@@ -99,13 +116,10 @@ internal sealed class StreamAdapter : IStream, IDisposable
         long copied = 0;
         while (copied < cb)
         {
-            int n;
-            try { n = _inner.Read(buffer, 0, (int)Math.Min(buffer.Length, cb - copied)); }
-            catch (Exception ex) { throw new COMException($"The file could not be read: {ex.Message}", StgEReadFault); }
+            var n = ReadVerified(buffer, (int)Math.Min(buffer.Length, cb - copied));
             if (n == 0) break;
             pstm.Write(buffer, n, IntPtr.Zero);
             copied += n;
-            _position += n;
         }
 
         if (pcbRead != IntPtr.Zero) Marshal.WriteInt64(pcbRead, copied);

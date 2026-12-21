@@ -245,4 +245,37 @@ TEST(read_entry_delivers_the_bytes_before_a_checksum_failure_and_then_reports_it
     CHECK(total > 0);
 }
 
+TEST(session_reuses_forward_reads_recovers_after_cancellation_and_types_conflicts) {
+    Dir d;
+    auto tree = std::vector<Ent>{file("a.txt","aa"), file("b.txt","bbb"), file("c.txt","cccc")};
+    d.write("t.zip", make_zip(tree));
+    d.write("t.tar.gz", make_targz(tree));
+    auto list = [](const unpakz_entry*, void*) -> int32_t { return 1; };
+    auto sink = [](const std::uint8_t* p, std::uint64_t n, void* u) -> int32_t {
+        if (!u) return 0;
+        static_cast<std::string*>(u)->append(reinterpret_cast<const char*>(p), n);
+        return 1;
+    };
+    auto err = make_error();
+    for (const char* name : {"t.zip", "t.tar.gz"}) {
+        unpakz_session* session = nullptr;
+        CHECK_EQ(unpakz_session_open(d.u(name).c_str(), list, nullptr, &session, &err), UNPAKZ_OK);
+        CHECK(session != nullptr);
+        CHECK_EQ(unpakz_session_read(session, 0, sink, nullptr, &err), UNPAKZ_CANCELLED);
+        for (auto i : {0u, 1u, 2u, 0u, 2u}) {
+            std::string data;
+            CHECK_EQ(unpakz_session_read(session, i, sink, &data, &err), UNPAKZ_OK);
+            CHECK_EQ(data, tree[i].data);
+        }
+        d.write("out/a.txt", std::string("old"));
+        unpakz_extract_options o{};
+        unpakz_default_extract_options(&o);
+        CHECK_EQ(unpakz_session_extract(session, d.u("out").c_str(), &o, nullptr, &err), UNPAKZ_DESTINATION_EXISTS);
+        CHECK_EQ(d.read("out/a.txt"), std::string("old"));
+        unpakz_session_close(session);
+    }
+    unpakz_session_close(nullptr);
+    CHECK_EQ(unpakz_session_read(nullptr, 0, sink, nullptr, &err), UNPAKZ_INVALID_ARGUMENT);
+}
+
 UT_MAIN()

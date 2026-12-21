@@ -79,7 +79,7 @@ MUTANTS = [
     ("NE30", EN, "if (kind == PathKind::Directory || kind == PathKind::ReparsePoint) break;      // a user-chosen destination may itself be a junction", "if (kind == PathKind::Directory) break;"),
     ("NE31", EN, "if (kind == PathKind::File) throw Error(Status::Conflict, \"the destination is a file, not a folder\");", ""),
     ("NE32", EN, "if (dest_.empty()) throw Error(Status::InvalidArgument, \"no destination folder\");", ""),
-    ("NE33", EN, 'if (offset < written) throw Error(Status::Corrupt, "data blocks out of order");', ""),
+    ("NE33", EN, 'check_cancel();\n            if (offset < written) throw Error(Status::Corrupt, "data blocks out of order");', 'check_cancel();'),
     ("NE34", EN, "declared <= kPreallocateLimit ? declared : 0", "declared"),
     ("NE35", LA, 'if (sz < 0) throw Error(Status::Corrupt, "entry has a negative size");', ""),
     ("NE36", EN, "|| !facts.name_valid) {\n        r.name_valid = false;", "|| !facts.name_valid) {\n        r.name_valid = true;"),

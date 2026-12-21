@@ -19,7 +19,7 @@ bool sniff_rar5(const ArchiveSource& source) {
         if (n) std::memcpy(head, source.data, n);
     } else {
         platform::RawFile f;
-        f.open(source.files.front());
+        f.open(source.files.front(), source.original(0));
         while (n < sizeof head) {
             auto got = f.read(head + n, sizeof head - n);
             if (got == 0) break;
@@ -38,7 +38,8 @@ std::unique_ptr<IEntryReader> open_entries(const ArchiveSource& source, const Li
             volumes.push_back(rar5::memory_volume(source.data, source.size));
         } else {
             if (source.files.size() > limits.max_volumes) throw Error(Status::LimitExceeded, "too many volumes");
-            for (auto& path : source.files) volumes.push_back(rar5::file_volume(path));
+            for (std::size_t i = 0; i < source.files.size(); ++i)
+                volumes.push_back(rar5::file_volume(source.files[i], source.original(i)));
         }
         return rar5::open(std::move(volumes), limits);
     }

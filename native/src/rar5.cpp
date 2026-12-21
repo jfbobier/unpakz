@@ -55,8 +55,8 @@ private:
 
 class FileVolume : public Volume {
 public:
-    explicit FileVolume(const std::u16string& path) {
-        file_.open(path);
+    explicit FileVolume(const std::u16string& path, const platform::RawFile* original) {
+        file_.open(path, original);
         size_ = static_cast<std::uint64_t>(file_.seek(0, 2));
     }
     std::uint64_t size() const override { return size_; }
@@ -1221,7 +1221,7 @@ private:
 }  // namespace
 
 std::unique_ptr<Volume> memory_volume(const std::uint8_t* data, std::size_t size) { return std::make_unique<MemoryVolume>(data, size); }
-std::unique_ptr<Volume> file_volume(const std::u16string& path) { return std::make_unique<FileVolume>(path); }
+std::unique_ptr<Volume> file_volume(const std::u16string& path, const platform::RawFile* original) { return std::make_unique<FileVolume>(path, original); }
 
 bool has_signature(const std::uint8_t* data, std::size_t size) { return size >= sizeof kSignature && std::memcmp(data, kSignature, sizeof kSignature) == 0; }
 bool has_rar4_signature(const std::uint8_t* data, std::size_t size) { return size >= sizeof kSignature4 && std::memcmp(data, kSignature4, sizeof kSignature4) == 0; }

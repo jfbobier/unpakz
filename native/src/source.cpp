@@ -15,7 +15,7 @@ constexpr std::size_t kBlock = 1 << 20;   // 1 MiB reads: few syscalls, still sm
 struct Volume;
 
 struct FileSet {
-    std::vector<std::u16string> paths;
+    ArchiveSource source;
     std::vector<std::unique_ptr<Volume>> volumes;
     platform::RawFile file;
     std::vector<char> buffer = std::vector<char>(kBlock);
@@ -29,7 +29,7 @@ struct Volume {
 
 int on_open(struct archive* a, void* cd) {
     auto* v = static_cast<Volume*>(cd);
-    try { v->set->file.open(v->set->paths[v->index]); }
+    try { v->set->file.open(v->set->source.files[v->index], v->set->source.original(v->index)); }
     catch (const Error& e) { archive_set_error(a, EIO, "%s", e.what()); return ARCHIVE_FATAL; }
     return ARCHIVE_OK;
 }
@@ -71,7 +71,7 @@ int on_close(struct archive*, void* cd) {
 int on_switch(struct archive* a, void*, void* next) {
     auto* v = static_cast<Volume*>(next);
     v->set->file.close();
-    try { v->set->file.open(v->set->paths[v->index]); }
+    try { v->set->file.open(v->set->source.files[v->index], v->set->source.original(v->index)); }
     catch (const Error& e) { archive_set_error(a, ENOENT, "%s", e.what()); return ARCHIVE_FATAL; }
     return ARCHIVE_OK;
 }
@@ -117,14 +117,14 @@ Reader open_reader(const ArchiveSource& source, const Limits& limits) {
     if (source.files.size() > limits.max_volumes) throw Error(Status::LimitExceeded, "too many volumes");
 
     auto set = std::make_shared<FileSet>();
-    set->paths = source.files;
-    for (std::size_t i = 0; i < set->paths.size(); ++i) set->volumes.push_back(std::make_unique<Volume>(Volume{set.get(), i}));
+    set->source = source;
+    for (std::size_t i = 0; i < set->source.files.size(); ++i) set->volumes.push_back(std::make_unique<Volume>(Volume{set.get(), i}));
     r.keep = set;
 
     archive_read_set_open_callback(a, on_open);
     archive_read_set_read_callback(a, on_read);
     archive_read_set_skip_callback(a, on_skip);
-    if (set->paths.size() == 1) archive_read_set_seek_callback(a, on_seek);    // zip's central directory needs seeking
+    if (set->source.files.size() == 1) archive_read_set_seek_callback(a, on_seek);    // zip's central directory needs seeking
     archive_read_set_close_callback(a, on_close);
     archive_read_set_switch_callback(a, on_switch);
     archive_read_set_callback_data(a, set->volumes[0].get());

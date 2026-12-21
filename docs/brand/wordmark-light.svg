@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 615 112" role="img" aria-labelledby="name">
+  <title id="name">ZipCurrent</title>
+  <g transform="translate(1 5)" fill="#030A39" fill-rule="evenodd">
+    <path d="M5 0H68V14L25 65H68L64 82H0V68L43 17H1Z"/>
+    <path d="M78 21H96V82H78ZM80 0H99L95 14H76Z"/>
+    <path transform="translate(108)" d="M0 21H17V28C22 22 28 19 37 19C54 19 66 32 66 51.5S54 84 37 84C29 84 23 81 18 76V106H0ZM17.4 51.5C17.4 61 24 68 33 68S48 61 48 51.5S42 35 33 35S17.4 42 17.4 51.5Z"/>
+    <g fill="#0039DC">
+      <path transform="translate(180)" d="M77 15L64 27C59 21 53 16 43 16C29 16 19 26 19 41S29 66 43 66C52 66 59 62 65 55L78 67C69 78 58 84 42 84C18 84 0 66 0 41S18-2 43-2C58-2 69 4 77 15Z"/>
+      <path transform="translate(265)" d="M0 21H18V55C18 64 22 68 30 68S43 62 43 54V21H61V82H44V75C39 81 33 84 24 84C9 84 0 74 0 58Z"/>
+      <path id="r" transform="translate(338)" d="M0 21H17V31C21 23 28 19 40 20V38C28 36 18 41 18 55V82H0Z"/>
+      <path transform="translate(386)" d="M0 21H17V31C21 23 28 19 40 20V38C28 36 18 41 18 55V82H0Z"/>
+      <path transform="translate(429)" d="M61 57H18C20 65 26 69 35 69C42 69 47 66 51 62L61 73C55 80 46 84 34 84C13 84 0 71 0 51.5S14 19 32 19C52 19 65 35 61 57ZM18 45H45C44 38 40 33 32 33S20 38 18 45Z"/>
+      <path transform="translate(499)" d="M0 21H17V28C22 22 28 19 37 19C52 19 61 29 61 45V82H43V48C43 39 39 35 31 35S18 41 18 49V82H0Z"/>
+      <path transform="translate(566)" d="M11 6L29 2V21H46V36H29V58C29 65 32 68 38 68L46 67V81C43 83 38 84 32 84C18 84 11 76 11 61V36H1V21H11Z"/>
+    </g>
+  </g>
+</svg>

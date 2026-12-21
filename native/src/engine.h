@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include <memory>
+#include "platform.h"
 #include "errors.h"
 #include "fs.h"
 #include "guard.h"
@@ -52,6 +54,8 @@ struct Progress {
 // Where the archive comes from: one or more files (a volume set, in order) or a memory buffer (tests).
 struct ArchiveSource {
     std::vector<std::u16string> files;
+    std::vector<std::shared_ptr<platform::RawFile>> pinned;
+    const platform::RawFile* original(std::size_t i) const { return pinned.empty() ? nullptr : pinned.at(i).get(); }
     const std::uint8_t* data = nullptr;
     std::size_t size = 0;
     static ArchiveSource from_file(std::u16string path) { ArchiveSource s; s.files.push_back(std::move(path)); return s; }
@@ -64,6 +68,7 @@ struct Options {
     // Read the archive twice so that every problem is found before the first byte is written. Costs a second decompression for
     // stream formats (tar.gz); seekable formats (zip, rar) only re-read headers' worth of data in the first pass.
     bool preflight_pass = true;
+    bool distinguish_existing_files = false;
     RarEngine rar5_engine = RarEngine::Native;
     Limits limits;
     std::function<bool(const EntryInfo&)> filter;           // return true to extract the entry

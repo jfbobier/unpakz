@@ -22,12 +22,12 @@ public sealed class EntryStream : Stream
     private Exception? _failure;
     private bool _disposed;
 
-    private EntryStream(string archivePath, long entryIndex, long expectedLength, int queueCapacity)
+    private EntryStream(ArchiveSession session, long entryIndex, long expectedLength, int queueCapacity)
     {
         ExpectedLength = expectedLength;
         _queue = new BlockingCollection<byte[]>(queueCapacity);
         var token = _cts.Token;
-        _producer = Task.Factory.StartNew(() => Produce(archivePath, entryIndex, token), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+        _producer = Task.Factory.StartNew(() => Produce(session, entryIndex, token), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 
     public long ExpectedLength { get; }
@@ -37,14 +37,14 @@ public sealed class EntryStream : Stream
         if (session is null) throw new ArgumentNullException(nameof(session));
         if (entry is null) throw new ArgumentNullException(nameof(entry));
         if (queueCapacity < 1) throw new ArgumentOutOfRangeException(nameof(queueCapacity));
-        return new EntryStream(session.Path, entry.Index, (long)Math.Min(entry.Size, long.MaxValue), queueCapacity);
+        return new EntryStream(session, entry.Index, (long)Math.Min(entry.Size, long.MaxValue), queueCapacity);
     }
 
-    private void Produce(string path, long index, CancellationToken token)
+    private void Produce(ArchiveSession session, long index, CancellationToken token)
     {
         try
         {
-            NativeArchive.ReadEntry(path, index, (buffer, count) =>
+            session.ReadEntry(index, (buffer, count) =>
             {
                 if (token.IsCancellationRequested) return false;
                 var copy = new byte[count];
