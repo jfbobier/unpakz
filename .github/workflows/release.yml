@@ -1,0 +1,128 @@
+# Builds, tests and packages a release on GitHub-hosted runners and attaches the files to a DRAFT release.
+# Publishing stays a manual step: read the draft, replace its notes, then press Publish. See docs/decisions/0009.
+#
+#   Push a tag vX.Y.Z      -> draft release for that tag. The tag must match <Version> in Directory.Build.props.
+#   Run it by hand         -> same build and tests; the files are kept as workflow artifacts. Tick "draft" to also get
+#                             a draft release under a throwaway dryrun-<run id> name (delete it afterwards).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+    branches: ['ci-release']          # TEMPORARY: dry runs while the workflow is set up; removed before merging to main
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Also create a draft release (dry run under a throwaway name)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    name: Linux harness and sanitizers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Native release build and managed tests
+        run: ./harness.sh fast
+      - name: Native tests under AddressSanitizer and UBSan
+        run: ./harness.sh native
+
+  windows:
+    name: Windows build, tests and packages
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: powershell          # Windows PowerShell 5.1, like a local release build
+    steps:
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          $version = ([xml](Get-Content -Raw Directory.Build.props)).Project.PropertyGroup[0].Version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME does not match version $version in Directory.Build.props" }
+      - name: Install NSIS 3.13
+        run: |
+          choco install nsis --version 3.13.0 -y --no-progress --allow-downgrade
+          if ($LASTEXITCODE) { throw "NSIS install failed ($LASTEXITCODE)" }
+          $makensis = 'C:\Program Files (x86)\NSIS\makensis.exe'
+          $found = & $makensis /VERSION
+          if ($found -notlike 'v3.13*') { throw "Expected NSIS 3.13, found $found" }
+          "MAKENSIS=$makensis" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build, test and package
+        run: .\scripts\package.ps1 -MakeNSIS $env:MAKENSIS
+      - name: Test the setup
+        run: .\scripts\test-installer.ps1 -MakeNSIS $env:MAKENSIS
+      - name: Test the portable zips with the packaged CLI
+        run: |
+          $stage = (Get-Content -LiteralPath artifacts\last-stage.txt -Raw).Trim()
+          foreach ($zip in Get-ChildItem -Path artifacts -Filter 'ZipCurrent-*-win-x64.zip') {
+              & "$stage\Cli\zipcurrent-cli.exe" t $zip.FullName
+              if ($LASTEXITCODE) { throw "The packaged CLI could not test $($zip.Name)" }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: |
+            artifacts/ZipCurrent-*-Setup-x64.exe
+            artifacts/ZipCurrent-*-win-x64.zip
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Keep the window screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-shots
+          path: bin-win/Unpakz.Windows.Tests/x64/Release/net48/ui-shots/
+          if-no-files-found: ignore
+
+  release:
+    name: Draft release
+    needs: [linux, windows]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.draft || github.ref == 'refs/heads/ci-release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write            # only this job can create the draft
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-files
+          path: files
+      - name: Verify the checksums
+        working-directory: files
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="$GITHUB_REF_NAME"; title="ZipCurrent ${tag#v}"; extra=(--verify-tag)
+          else
+            tag="dryrun-$GITHUB_RUN_ID"; title="Dry run ${GITHUB_SHA:0:7}"; extra=(--target "$GITHUB_SHA")
+          fi
+          {
+            echo "Draft built by GitHub Actions from \`$GITHUB_SHA\` ([run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID))."
+            echo
+            echo "Replace this text with the release notes before publishing."
+            echo
+            echo '```'
+            cat files/SHA256SUMS.txt
+            echo '```'
+          } > notes.md
+          gh release create "$tag" files/* --repo "$GITHUB_REPOSITORY" --draft --title "$title" --notes-file notes.md "${extra[@]}"

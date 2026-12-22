@@ -13,6 +13,8 @@ Start in a Windows checkout. Install the VS 2026 C++ x64 build tools, a Windows 
 
 ## Release packages
 
+Releases are built on GitHub Actions ([decision 0009](docs/decisions/0009-release-builds-on-github-actions.md)). Set `<Version>` in `Directory.Build.props`, run `./harness.sh full` locally, commit, then push a tag `vX.Y.Z` with that version. The Release workflow runs the Linux and Windows harnesses, packages and tests the setup, and attaches the files to a draft release. Write the notes in the draft and publish it. To build the same files on your own Windows PC:
+
 ```powershell
 $nsis = 'C:\Program Files (x86)\NSIS\makensis.exe'
 .\scripts\package.ps1 -MakeNSIS $nsis
