@@ -1,6 +1,35 @@
 # Build from a Windows checkout. Supply -MakeNSIS for the optional setup executable.
 param([string]$MakeNSIS, [switch]$SkipBuild)
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+
+# Relative names inside a staging folder, with the '/' separator the ZIP format requires.
+function Get-ZipNames([string]$Folder) {
+    $base = (Get-Item -LiteralPath $Folder).FullName.TrimEnd('\')
+    Get-ChildItem -LiteralPath $base -File -Recurse | ForEach-Object { $_.FullName.Substring($base.Length + 1).Replace('\', '/') } | Sort-Object
+}
+
+# Compress-Archive in Windows PowerShell 5.1 writes '\' into entry names (fr\ZipCurrent.resources.dll); unzip, 7-Zip and ZipCurrent's own
+# path guard read that as part of a file name. Entries are written one by one with '/' instead.
+function New-PortableZip([string]$Folder, [string]$Zip) {
+    if (Test-Path -LiteralPath $Zip) { Remove-Item -LiteralPath $Zip }
+    $base = (Get-Item -LiteralPath $Folder).FullName.TrimEnd('\')
+    $archive = [IO.Compression.ZipFile]::Open($Zip, 'Create')
+    try {
+        foreach ($name in Get-ZipNames $Folder) {
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, (Join-Path $base $name.Replace('/', '\')), $name, 'Optimal')
+        }
+    } finally { $archive.Dispose() }
+}
+
+# A portable ZIP holds exactly the staged files, every name with '/' separators.
+function Assert-PortableZip([string]$Zip, [string]$Folder) {
+    $archive = [IO.Compression.ZipFile]::OpenRead($Zip)
+    try { $names = @($archive.Entries | ForEach-Object FullName | Sort-Object) } finally { $archive.Dispose() }
+    $bad = @($names | Where-Object { $_.Contains('\') })
+    if ($bad.Count) { throw "$Zip has entry names with '\': $($bad -join ', ')" }
+    if (Compare-Object @(Get-ZipNames $Folder) $names) { throw "$Zip does not hold exactly the files of $Folder" }
+}
 Push-Location -LiteralPath (Split-Path $PSScriptRoot -Parent)
 try {
     if (!$SkipBuild) { & .\harness.ps1 fast }
@@ -29,7 +58,8 @@ try {
         Copy-Item -LiteralPath 'third_party\libarchive\COPYING' -Destination "$target\LICENSE-libarchive.txt"
         Copy-Item -LiteralPath 'third_party\zlib-ng\LICENSE.md' -Destination "$target\LICENSE-zlib-ng.txt"
         $zip = Join-Path $artifacts.FullName "ZipCurrent-$version-$kind-win-x64.zip"
-        Compress-Archive -Force -Path "$target\*" -DestinationPath $zip
+        New-PortableZip $target $zip
+        Assert-PortableZip $zip $target
         $outputs += $zip
     }
     if ($MakeNSIS) {
