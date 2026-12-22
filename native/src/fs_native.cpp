@@ -1,5 +1,6 @@
 // Native IFileSystem and RawFile. Windows is the product; the POSIX branch exists so the whole engine can be built, tested and
-// fuzzed under sanitizers on WSL.
+// fuzzed under sanitizers on WSL. Below the destination, everything is opened relative to a folder handle (NtCreateFile with a root
+// directory on Windows, the *at() calls on POSIX) and never through a link.
 #include <atomic>
 #include <chrono>
 #include <cstring>
@@ -12,11 +13,12 @@
 
 #ifdef _WIN32
 #include <windows.h>
-#include <rpc.h>
+#include <winternl.h>
 #else
 #include <cerrno>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/statvfs.h>
 #include <unistd.h>
 #endif
 
@@ -123,16 +125,67 @@ std::u16string unique_temp_name() {
     return s;
 }
 
-std::u16string parent_of(const std::u16string& p) {
-    auto i = p.find_last_of(u"/\\");
-    return i == std::u16string::npos ? std::u16string() : p.substr(0, i == 0 ? 1 : i);
+#ifdef _WIN32
+
+// NTSTATUS values used below (ntstatus.h does not mix with windows.h without ceremony).
+constexpr NTSTATUS kNameNotFound = static_cast<NTSTATUS>(0xC0000034L);
+constexpr NTSTATUS kPathNotFound = static_cast<NTSTATUS>(0xC000003AL);
+constexpr NTSTATUS kNotADirectory = static_cast<NTSTATUS>(0xC0000103L);
+constexpr NTSTATUS kInvalidParameter = static_cast<NTSTATUS>(0xC000000DL);
+constexpr NTSTATUS kInvalidInfoClass = static_cast<NTSTATUS>(0xC0000003L);
+constexpr NTSTATUS kNotSupported = static_cast<NTSTATUS>(0xC00000BBL);
+constexpr ULONG kRenameInformation = 10;     // FileRenameInformation
+constexpr ULONG kRenameInformationEx = 65;   // FileRenameInformationEx (POSIX semantics)
+
+// ntdll's NtSetInformationFile. Looked up rather than declared: the SDK's winternl.h lacks it, and its information-class enum names
+// neither rename class, so the class is passed as the ULONG it is.
+NTSTATUS set_information(HANDLE file, IO_STATUS_BLOCK& io, void* info, ULONG length, ULONG info_class) {
+    using Fn = NTSTATUS(NTAPI*)(HANDLE, PIO_STATUS_BLOCK, PVOID, ULONG, ULONG);
+    static const Fn fn = [] {
+        HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        return ntdll ? reinterpret_cast<Fn>(reinterpret_cast<void (*)()>(GetProcAddress(ntdll, "NtSetInformationFile"))) : nullptr;
+    }();
+    if (!fn) throw Error(Status::Io, "rename failed (NtSetInformationFile is unavailable)");
+    return fn(file, &io, info, length, info_class);
 }
 
-#ifdef _WIN32
+bool nt_ok(NTSTATUS s) { return s >= 0; }
+
+Error nt_error(const char* what, NTSTATUS s) {
+    return Error(Status::Io, std::string(what) + " (Windows error " + std::to_string(RtlNtStatusToDosError(s)) + ")");
+}
+
+// Opens `name`, one path component, inside the folder `dir`. NtCreateFile resolves it from the handle: nothing above `dir` is parsed again,
+// so renaming or replacing a folder on the way cannot change where this lands.
+NTSTATUS open_in(HANDLE dir, const std::u16string& name, ACCESS_MASK access, ULONG share, ULONG disposition, ULONG options, HANDLE& out) {
+    out = nullptr;
+    if (name.empty() || name.size() > 32767) return static_cast<NTSTATUS>(0xC0000033L);     // STATUS_OBJECT_NAME_INVALID
+    UNICODE_STRING us;
+    us.Buffer = const_cast<PWSTR>(reinterpret_cast<PCWSTR>(name.c_str()));
+    us.Length = us.MaximumLength = static_cast<USHORT>(name.size() * sizeof(wchar_t));
+    OBJECT_ATTRIBUTES oa;
+    InitializeObjectAttributes(&oa, &us, OBJ_CASE_INSENSITIVE, dir, nullptr);
+    IO_STATUS_BLOCK io{};
+    return NtCreateFile(&out, access, &oa, &io, nullptr, FILE_ATTRIBUTE_NORMAL, share, disposition, options, nullptr, 0);
+}
+
+DWORD attributes_of(HANDLE h) {
+    FILE_ATTRIBUTE_TAG_INFO info{};
+    if (!GetFileInformationByHandleEx(h, FileAttributeTagInfo, &info, sizeof info)) throw platform::win_error("cannot inspect path");
+    return info.FileAttributes;
+}
+
+PathKind kind_of(DWORD attributes) {
+    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT) return PathKind::ReparsePoint;
+    if (attributes & FILE_ATTRIBUTE_DIRECTORY) return PathKind::Directory;
+    return PathKind::File;
+}
+
+constexpr ULONG kShareAll = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
 
 class WinWriter : public IFileWriter {
 public:
-    WinWriter(HANDLE h, std::u16string temp, std::u16string final_path) : h_(h), temp_(std::move(temp)), final_(std::move(final_path)) {}
+    WinWriter(HANDLE h, std::u16string name) : h_(h), name_(std::move(name)) {}
     ~WinWriter() override {
         if (h_ != INVALID_HANDLE_VALUE) {
             FILE_DISPOSITION_INFO d{};
@@ -157,22 +210,25 @@ public:
             FILETIME ft{t.LowPart, t.HighPart};
             SetFileTime(h_, nullptr, nullptr, &ft);
         }
-        auto target = platform::win_path(final_);
-        const std::size_t bytes = sizeof(FILE_RENAME_INFO) + target.size() * sizeof(wchar_t);
+        // A bare name and no root folder rename the file inside the folder that holds it: no path is parsed, so the file cannot leave
+        // the folder it was written in. ntdll directly: kernel32's SetFileInformationByHandle refused a rename relative to a folder (error 87).
+        const std::size_t bytes = sizeof(FILE_RENAME_INFO) + name_.size() * sizeof(wchar_t);
         std::vector<char> buf(bytes, 0);
         auto* info = reinterpret_cast<FILE_RENAME_INFO*>(buf.data());
-        info->FileNameLength = static_cast<DWORD>(target.size() * sizeof(wchar_t));
-        std::memcpy(info->FileName, target.c_str(), info->FileNameLength);
+        info->RootDirectory = nullptr;
+        info->FileNameLength = static_cast<DWORD>(name_.size() * sizeof(wchar_t));
+        std::memcpy(info->FileName, name_.data(), info->FileNameLength);
         // POSIX semantics let us replace a file that another program has open; fall back to the classic rename on file systems without it.
         info->Flags = (overwrite ? (FILE_RENAME_FLAG_REPLACE_IF_EXISTS) : 0) | FILE_RENAME_FLAG_POSIX_SEMANTICS;
-        BOOL ok = SetFileInformationByHandle(h_, FileRenameInfoEx, info, static_cast<DWORD>(bytes));
-        if (!ok && GetLastError() == ERROR_INVALID_PARAMETER) {
-            auto* classic = reinterpret_cast<FILE_RENAME_INFO*>(buf.data());
-            classic->ReplaceIfExists = overwrite ? TRUE : FALSE;
-            ok = SetFileInformationByHandle(h_, FileRenameInfo, classic, static_cast<DWORD>(bytes));
+        IO_STATUS_BLOCK io{};
+        NTSTATUS s = set_information(h_, io, info, static_cast<ULONG>(bytes), kRenameInformationEx);
+        if (s == kInvalidParameter || s == kInvalidInfoClass || s == kNotSupported) {
+            info->Flags = 0;
+            info->ReplaceIfExists = overwrite ? TRUE : FALSE;
+            s = set_information(h_, io, info, static_cast<ULONG>(bytes), kRenameInformation);
         }
-        if (!ok) {
-            auto e = GetLastError();
+        if (!nt_ok(s)) {
+            const auto e = RtlNtStatusToDosError(s);
             if (e == ERROR_ALREADY_EXISTS || e == ERROR_FILE_EXISTS || e == ERROR_ACCESS_DENIED)
                 throw Error(Status::Conflict, "the destination file already exists or is not replaceable");
             throw Error(Status::Io, "rename failed (Windows error " + std::to_string(e) + ")");
@@ -183,7 +239,52 @@ public:
 
 private:
     HANDLE h_;
-    std::u16string temp_, final_;
+    std::u16string name_;
+};
+
+class WinFolder : public IFolder {
+public:
+    explicit WinFolder(HANDLE h) : h_(h) {}
+    ~WinFolder() override { CloseHandle(h_); }
+    WinFolder(const WinFolder&) = delete;
+    WinFolder& operator=(const WinFolder&) = delete;
+
+    PathKind get_kind(const std::u16string& name) override {
+        HANDLE h;
+        auto s = open_in(h_, name, FILE_READ_ATTRIBUTES | SYNCHRONIZE, kShareAll, FILE_OPEN, FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT, h);
+        if (s == kNameNotFound || s == kPathNotFound) return PathKind::None;
+        if (!nt_ok(s)) throw nt_error("cannot inspect path", s);
+        WinFolder closer(h);
+        return kind_of(attributes_of(h));
+    }
+
+    std::unique_ptr<IFolder> open_folder(const std::u16string& name) override {
+        HANDLE h;
+        auto s = open_in(h_, name, FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE, kShareAll, FILE_OPEN_IF,
+                         FILE_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT | FILE_OPEN_REPARSE_POINT, h);
+        if (s == kNotADirectory) throw Error(Status::Conflict, "is a file where a folder is needed");
+        if (!nt_ok(s)) throw nt_error("cannot create folder", s);
+        auto folder = std::make_unique<WinFolder>(h);
+        if (attributes_of(h) & FILE_ATTRIBUTE_REPARSE_POINT) throw Error(Status::Conflict, "is a link; refusing to extract through it");
+        return folder;
+    }
+
+    std::unique_ptr<IFileWriter> create_file(const std::u16string& name, std::uint64_t preallocate) override {
+        HANDLE h;
+        auto s = open_in(h_, unique_temp_name(), FILE_GENERIC_WRITE | DELETE, 0, FILE_CREATE,
+                         FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT | FILE_SEQUENTIAL_ONLY | FILE_OPEN_REPARSE_POINT, h);
+        if (!nt_ok(s)) throw nt_error("cannot create file", s);
+        auto writer = std::make_unique<WinWriter>(h, name);
+        if (preallocate > 0) {
+            FILE_ALLOCATION_INFO a{};
+            a.AllocationSize.QuadPart = static_cast<LONGLONG>(preallocate);
+            SetFileInformationByHandle(h, FileAllocationInfo, &a, sizeof a);   // best effort: avoids fragmentation
+        }
+        return writer;
+    }
+
+private:
+    HANDLE h_;
 };
 
 class NativeFs : public IFileSystem {
@@ -195,9 +296,7 @@ public:
             if (e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND || e == ERROR_DIRECTORY) return PathKind::None;
             throw Error(Status::Io, "cannot inspect path (Windows error " + std::to_string(e) + ")");
         }
-        if (d.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) return PathKind::ReparsePoint;
-        if (d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) return PathKind::Directory;
-        return PathKind::File;
+        return kind_of(d.dwFileAttributes);
     }
     void create_directory(const std::u16string& path) override {
         if (CreateDirectoryW(platform::win_path(path).c_str(), nullptr)) return;
@@ -206,34 +305,49 @@ public:
         if (e == ERROR_ALREADY_EXISTS) throw Error(Status::Conflict, "a file exists where a folder is needed");
         throw Error(Status::Io, "cannot create folder (Windows error " + std::to_string(e) + ")");
     }
-    std::unique_ptr<IFileWriter> create_file(const std::u16string& final_path, std::uint64_t preallocate) override {
-        auto temp = parent_of(final_path) + kNativeSeparator + unique_temp_name();
-        HANDLE h = CreateFileW(platform::win_path(temp).c_str(), GENERIC_WRITE | DELETE, 0, nullptr, CREATE_NEW,
-                               FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
-        if (h == INVALID_HANDLE_VALUE) throw Error(Status::Io, "cannot create file (Windows error " + std::to_string(GetLastError()) + ")");
-        if (preallocate > 0) {
-            FILE_ALLOCATION_INFO a{};
-            a.AllocationSize.QuadPart = static_cast<LONGLONG>(preallocate);
-            SetFileInformationByHandle(h, FileAllocationInfo, &a, sizeof a);   // best effort: avoids fragmentation
-        }
-        return std::make_unique<WinWriter>(h, temp, final_path);
+    std::unique_ptr<IFolder> open_folder(const std::u16string& path) override {
+        HANDLE h = CreateFileW(platform::win_path(path).c_str(), FILE_LIST_DIRECTORY | FILE_TRAVERSE | FILE_READ_ATTRIBUTES | SYNCHRONIZE, kShareAll,
+                               nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+        if (h == INVALID_HANDLE_VALUE) throw platform::win_error("cannot open the destination folder");
+        auto folder = std::make_unique<WinFolder>(h);
+        if (!(attributes_of(h) & FILE_ATTRIBUTE_DIRECTORY)) throw Error(Status::Conflict, "the destination is a file, not a folder");
+        return folder;
+    }
+    std::optional<std::uint64_t> available_space(const std::u16string& path) override {
+        auto p = platform::win_path(path);
+        if (p.back() != L'\\') p.push_back(L'\\');
+        ULARGE_INTEGER free{};
+        if (!GetDiskFreeSpaceExW(p.c_str(), &free, nullptr, nullptr)) return std::nullopt;   // cannot tell: not a reason to refuse
+        return free.QuadPart;
     }
 };
 
 #else
 
+PathKind kind_of(const struct stat& st) {
+    if (S_ISLNK(st.st_mode)) return PathKind::ReparsePoint;
+    if (S_ISDIR(st.st_mode)) return PathKind::Directory;
+    return PathKind::File;
+}
+
+Error errno_error(const char* what) { return Error(Status::Io, std::string(what) + ": " + std::strerror(errno)); }
+
 class PosixWriter : public IFileWriter {
 public:
-    PosixWriter(int fd, std::string temp, std::string final_path) : fd_(fd), temp_(std::move(temp)), final_(std::move(final_path)) {}
+    // `dir` is this writer's own descriptor of the folder: the temp file is published relative to it.
+    PosixWriter(int dir, int fd, std::string temp, std::string name) : dir_(dir), fd_(fd), temp_(std::move(temp)), name_(std::move(name)) {}
     ~PosixWriter() override {
-        if (fd_ >= 0) { ::close(fd_); ::unlink(temp_.c_str()); }
+        if (fd_ >= 0) { ::close(fd_); ::unlinkat(dir_, temp_.c_str(), 0); }
+        ::close(dir_);
     }
+    PosixWriter(const PosixWriter&) = delete;
+    PosixWriter& operator=(const PosixWriter&) = delete;
     void write(const std::uint8_t* data, std::size_t size) override {
         while (size > 0) {
             auto n = ::write(fd_, data, size);
             if (n < 0) {
                 if (errno == EINTR) continue;
-                throw Error(Status::Io, std::string("write failed: ") + std::strerror(errno));
+                throw errno_error("write failed");
             }
             data += n;
             size -= static_cast<std::size_t>(n);
@@ -247,27 +361,70 @@ public:
         ::close(fd_);
         fd_ = -1;
         if (overwrite) {
-            if (::rename(temp_.c_str(), final_.c_str()) != 0) {
+            if (::renameat(dir_, temp_.c_str(), dir_, name_.c_str()) != 0) {
                 auto e = errno;
-                ::unlink(temp_.c_str());
+                ::unlinkat(dir_, temp_.c_str(), 0);
                 if (e == EISDIR || e == ENOTDIR) throw Error(Status::Conflict, "a folder exists at the file path");
                 throw Error(Status::Io, std::string("rename failed: ") + std::strerror(e));
             }
         } else {
-            // link() fails if the name exists: an atomic "create only if absent" publish.
-            if (::link(temp_.c_str(), final_.c_str()) != 0) {
+            // linkat() fails if the name exists: an atomic "create only if absent" publish.
+            if (::linkat(dir_, temp_.c_str(), dir_, name_.c_str(), 0) != 0) {
                 auto e = errno;
-                ::unlink(temp_.c_str());
+                ::unlinkat(dir_, temp_.c_str(), 0);
                 if (e == EEXIST) throw Error(Status::Conflict, "the destination file already exists");
                 throw Error(Status::Io, std::string("publish failed: ") + std::strerror(e));
             }
-            ::unlink(temp_.c_str());
+            ::unlinkat(dir_, temp_.c_str(), 0);
         }
     }
 
 private:
+    int dir_, fd_;
+    std::string temp_, name_;
+};
+
+class PosixFolder : public IFolder {
+public:
+    explicit PosixFolder(int fd) : fd_(fd) {}
+    ~PosixFolder() override { ::close(fd_); }
+    PosixFolder(const PosixFolder&) = delete;
+    PosixFolder& operator=(const PosixFolder&) = delete;
+
+    PathKind get_kind(const std::u16string& name) override {
+        struct stat st;
+        if (::fstatat(fd_, utf16_to_utf8(name).c_str(), &st, AT_SYMLINK_NOFOLLOW) != 0) {
+            if (errno == ENOENT || errno == ENOTDIR) return PathKind::None;
+            throw errno_error("cannot inspect path");
+        }
+        return kind_of(st);
+    }
+
+    std::unique_ptr<IFolder> open_folder(const std::u16string& name) override {
+        const auto n = utf16_to_utf8(name);
+        if (::mkdirat(fd_, n.c_str(), 0777) != 0 && errno != EEXIST) throw errno_error("cannot create folder");
+        const int fd = ::openat(fd_, n.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        if (fd < 0) {
+            if (errno != ELOOP && errno != ENOTDIR) throw errno_error("cannot open folder");
+            if (get_kind(name) == PathKind::ReparsePoint) throw Error(Status::Conflict, "is a link; refusing to extract through it");
+            throw Error(Status::Conflict, "is a file where a folder is needed");
+        }
+        return std::make_unique<PosixFolder>(fd);
+    }
+
+    std::unique_ptr<IFileWriter> create_file(const std::u16string& name, std::uint64_t preallocate) override {
+        const int dir = ::fcntl(fd_, F_DUPFD_CLOEXEC, 0);
+        if (dir < 0) throw errno_error("cannot create file");
+        const auto temp = utf16_to_utf8(unique_temp_name());
+        const int fd = ::openat(fd_, temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0666);
+        if (fd < 0) { auto e = errno; ::close(dir); errno = e; throw errno_error("cannot create file"); }
+        auto writer = std::make_unique<PosixWriter>(dir, fd, temp, utf16_to_utf8(name));
+        if (preallocate > 0) (void)::posix_fallocate(fd, 0, static_cast<off_t>(preallocate));   // best effort
+        return writer;
+    }
+
+private:
     int fd_;
-    std::string temp_, final_;
 };
 
 class NativeFs : public IFileSystem {
@@ -276,11 +433,9 @@ public:
         struct stat st;
         if (::lstat(platform::posix_path(path).c_str(), &st) != 0) {
             if (errno == ENOENT || errno == ENOTDIR) return PathKind::None;
-            throw Error(Status::Io, std::string("cannot inspect path: ") + std::strerror(errno));
+            throw errno_error("cannot inspect path");
         }
-        if (S_ISLNK(st.st_mode)) return PathKind::ReparsePoint;
-        if (S_ISDIR(st.st_mode)) return PathKind::Directory;
-        return PathKind::File;
+        return kind_of(st);
     }
     void create_directory(const std::u16string& path) override {
         if (::mkdir(platform::posix_path(path).c_str(), 0777) == 0) return;
@@ -288,14 +443,20 @@ public:
             if (get_kind(path) == PathKind::Directory) return;
             throw Error(Status::Conflict, "a file exists where a folder is needed");
         }
-        throw Error(Status::Io, std::string("cannot create folder: ") + std::strerror(errno));
+        throw errno_error("cannot create folder");
     }
-    std::unique_ptr<IFileWriter> create_file(const std::u16string& final_path, std::uint64_t preallocate) override {
-        auto temp = platform::posix_path(parent_of(final_path) + kNativeSeparator + unique_temp_name());
-        int fd = ::open(temp.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0666);
-        if (fd < 0) throw Error(Status::Io, std::string("cannot create file: ") + std::strerror(errno));
-        if (preallocate > 0) (void)::posix_fallocate(fd, 0, static_cast<off_t>(preallocate));   // best effort
-        return std::make_unique<PosixWriter>(fd, temp, platform::posix_path(final_path));
+    std::unique_ptr<IFolder> open_folder(const std::u16string& path) override {
+        const int fd = ::open(platform::posix_path(path).c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        if (fd < 0) {
+            if (errno == ENOTDIR) throw Error(Status::Conflict, "the destination is a file, not a folder");
+            throw errno_error("cannot open the destination folder");
+        }
+        return std::make_unique<PosixFolder>(fd);
+    }
+    std::optional<std::uint64_t> available_space(const std::u16string& path) override {
+        struct statvfs v;
+        if (::statvfs(platform::posix_path(path).c_str(), &v) != 0) return std::nullopt;     // cannot tell: not a reason to refuse
+        return static_cast<std::uint64_t>(v.f_bavail) * static_cast<std::uint64_t>(v.f_frsize);
     }
 };
 

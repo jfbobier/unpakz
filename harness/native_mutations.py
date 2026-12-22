@@ -4,6 +4,7 @@ GD = "native/src/guard.cpp"
 EN = "native/src/engine.cpp"
 RS = "native/src/rar5.cpp"
 LA = "native/src/libarchive_reader.cpp"
+FS = "native/src/fs_native.cpp"
 
 MUTANTS = [
     # --- guard: traversal / rooted
@@ -50,9 +51,9 @@ MUTANTS = [
     ("NE1", EN, "if (e.info.relative_path.empty())", "if (false)"),
     ("NE2", EN, "if (e.info.kind == EntryKind::Symlink || e.info.kind == EntryKind::Hardlink) return {Action::Skip, SkipReason::Link};", ""),
     ("NE3", EN, "if (e.info.kind == EntryKind::Special) return {Action::Skip, SkipReason::Special};", ""),
-    ("NE4", EN, "if (dirs_.count(key) || !files_.insert(key).second)", "if (false)"),
-    ("NE5", EN, "if (files_.count(parent))", "if (false)"),
-    ("NE6", EN, "if (files_.count(key)) throw Error(Status::Conflict, \"'\" + narrow(e.info.relative_path) + \"' is both a file and a folder in the archive\");", ""),
+    ("NE4", EN, "if (!added) throw Error(Status::Conflict, \"'\" + narrow(rel) + \"' appears more than once in the archive\");", ""),
+    ("NE5", EN, "else if (tree_.kind(node) == PathTree::Kind::File) throw Error(Status::Conflict, \"'\" + narrow(rel) + \"' needs a folder where another entry is a file\");", ""),
+    ("NE6", EN, "else if (tree_.kind(node) == PathTree::Kind::File) throw Error(Status::Conflict, \"'\" + narrow(rel) + \"' is both a file and a folder in the archive\");", ""),
     ("NE7", EN, "++seen_ > limits_.max_entries", "++seen_ > limits_.max_entries + 1"),
     ("NE8", EN, "e.info.size > limits_.max_entry_size", "e.info.size > limits_.max_entry_size + 1"),
     ("NE9", EN, "declared_total_ > limits_.max_total_size", "declared_total_ >= limits_.max_total_size"),
@@ -61,8 +62,8 @@ MUTANTS = [
     ("NE12", EN, "if (kind == PathKind::Directory || o_.overwrite == OverwritePolicy::Fail)", "if (kind == PathKind::Directory)"),
     ("NE13", EN, "if (kind == PathKind::File) throw Error(Status::Conflict, \"'\" + narrow(prefix) + \"' exists as a file where a folder is needed\");", ""),
     ("NE14", EN, "if (kind == PathKind::ReparsePoint) throw Error(Status::Conflict, \"'\" + narrow(prefix) + \"' is a link; refusing to extract through it\");", ""),
-    ("NE15", EN, "case PathKind::ReparsePoint: throw Error(Status::Conflict, \"'\" + narrow(prefix) + \"' is a link; refusing to extract through it\");", "case PathKind::ReparsePoint: break;"),
-    ("NE16", EN, "case PathKind::File: throw Error(Status::Conflict, \"'\" + narrow(prefix) + \"' is a file where a folder is needed\");", "case PathKind::File: break;"),
+    ("NE15", EN, "throw Error(Status::Conflict, \"'\" + narrow(relative_dir.substr(0, end)) + \"' \" + e.what());", "throw;"),
+    ("NE16", EN, "if (e.status() != Status::Conflict) throw;", "throw;"),
     ("NE17", EN, "if (o_.overwrite == OverwritePolicy::Fail) throw Error(Status::Conflict, \"'\" + narrow(rel) + \"' already exists\");", ""),
     ("NE18", EN, "if (o_.overwrite == OverwritePolicy::Skip) { result_.skipped.push_back({entry.info.name, SkipReason::AlreadyExists}); return; }", ""),
     ("NE19", EN, "case PathKind::Directory: throw Error(Status::Conflict, \"a folder exists where '\" + narrow(rel) + \"' should be written\");", "case PathKind::Directory: break;"),
@@ -86,6 +87,25 @@ MUTANTS = [
     ("NE37", EN, "if (index >= limits.max_entries) throw Error(Status::LimitExceeded, \"the archive has too many entries\");", ""),
     ("NE38", LA, "archive_entry_hardlink(e) != nullptr || archive_entry_hardlink_utf8(e) != nullptr", "false"),
     ("NE39", EN, "if (d.action == Planner::Action::Directory) {\n                ensure_directory(entry.info.relative_path);\n                ++result_.directories;", "if (d.action == Planner::Action::Directory) {\n                ++result_.directories;"),
+    # --- engine: what hostile name lists may cost (docs/decisions/0008)
+    ("NE42", EN, "charge_name(names_, e.info, limits_);\n        if (filter_", "if (filter_"),
+    ("NE43", EN, "charge_name(names_, e.info, limits_);\n        if (filter_ && !filter_(e.info)) return {Action::Skip, std::nullopt};", "if (filter_ && !filter_(e.info)) return {Action::Skip, std::nullopt};\n        charge_name(names_, e.info, limits_);"),
+    ("NE44", EN, "if (total > limits.max_total_name_length)", "if (total > limits.max_total_name_length + 1)"),
+    ("NE45", EN, "        charge_name(names, out.back(), limits);\n", "        (void)names;\n"),
+    ("NE46", EN, "tree_.size() > limits_.max_entries", "tree_.size() > limits_.max_entries + 1"),
+    ("NE47", EN, "appears more than once in the archive\");\n        count_path();", "appears more than once in the archive\");"),
+    ("NE48", EN, "if (added) count_path();\n            else if (tree_.kind(node) == PathTree::Kind::File) throw Error(Status::Conflict, \"'\" + narrow(rel) + \"' is both", "if (false) count_path();\n            else if (tree_.kind(node) == PathTree::Kind::File) throw Error(Status::Conflict, \"'\" + narrow(rel) + \"' is both"),
+    ("NE49", EN, "tree_.child(node, fold(rel.substr(start)), PathTree::Kind::File, added);", "tree_.child(node, rel.substr(start), PathTree::Kind::File, added);"),
+    ("NE50", EN, "node = tree_.child(node, fold(rel.substr(start, slash - start)), PathTree::Kind::Folder, added);", "node = tree_.child(node, fold(rel.substr(0, slash)), PathTree::Kind::Folder, added);"),
+    ("NE51", EN, "node = checked.child(node, fold(parents.substr(start, end - start)), PathTree::Kind::Folder, added);", "node = checked.child(node, fold(prefix), PathTree::Kind::Folder, added);"),
+    # --- engine: free space before the first byte, cancelling a solid skip
+    ("NE52", EN, "if (free && needed > *free)", "if (free && needed >= *free)"),
+    ("NE53", EN, "folder = parent_path(folder);", "folder = parent_path(folder).substr(0, 0);"),
+    ("NE54", EN, "            require_space(declared_total);\n", ""),
+    ("NE55", EN, "open_entries(source_, o_.limits, o_.rar5_engine, [this] { check_cancel(); })", "open_entries(source_, o_.limits, o_.rar5_engine)"),
+    # --- native file system (POSIX branch; the Windows branch is exercised by the same fs_test on Windows)
+    ("NF1", FS, "O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC", "O_RDONLY | O_DIRECTORY | O_CLOEXEC"),
+    ("NF2", FS, "return static_cast<std::uint64_t>(v.f_bavail) * static_cast<std::uint64_t>(v.f_frsize);", "return std::nullopt;"),
 ]
 
 RAR5_MUTANTS = [
@@ -156,6 +176,11 @@ RAR5_MUTANTS = [
     ("NR63", RS, 'decoder_->decode(packed, earlier.unpacked, decoder_next_ > 0, discard);', 'decoder_->decode(packed, earlier.unpacked, false, discard);'),
     ("NR64", RS, 'decoder_->decode(packed, f.unpacked, f.group_index > 0, verify);', 'decoder_->decode(packed, f.unpacked, false, verify);'),
     ("NR65", RS, 'decoder_.reset();   // a failed decode leaves the shared window in an unknown state', ''),
+    # --- solid predecessors decoded only to fill the window (docs/decisions/0008)
+    ("NR70", RS, 'if (heartbeat_) heartbeat_();', ''),
+    ("NR71", RS, 'if (size > limits_.max_entry_size) throw Error(Status::LimitExceeded, "An earlier file', 'if (false) throw Error(Status::LimitExceeded, "An earlier file'),
+    ("NR72", RS, 'discarded_ > limits_.max_total_size', 'discarded_ > limits_.max_total_size + 1'),
+    ("NR73", RS, '                discarded_ += size;\n', ''),
     ('NR66', RS, 'const std::uint64_t window_limit = std::min(dictionary, next_power_of_two(total));', 'const std::uint64_t window_limit = std::max(dictionary, next_power_of_two(total));'),
     # --- decoder: blocks and tables
     ("ND1", RS, 'if (size_bytes > 3) corrupt("Unsupported RAR block size field.");', ''),

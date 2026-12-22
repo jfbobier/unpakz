@@ -31,7 +31,7 @@ bool sniff_rar5(const ArchiveSource& source) {
 
 }  // namespace
 
-std::unique_ptr<IEntryReader> open_entries(const ArchiveSource& source, const Limits& limits, RarEngine rar5_engine) {
+std::unique_ptr<IEntryReader> open_entries(const ArchiveSource& source, const Limits& limits, RarEngine rar5_engine, Heartbeat heartbeat) {
     if (rar5_engine == RarEngine::Native && sniff_rar5(source)) {
         std::vector<std::unique_ptr<rar5::Volume>> volumes;
         if (source.data != nullptr || source.files.empty()) {
@@ -41,7 +41,7 @@ std::unique_ptr<IEntryReader> open_entries(const ArchiveSource& source, const Li
             for (std::size_t i = 0; i < source.files.size(); ++i)
                 volumes.push_back(rar5::file_volume(source.files[i], source.original(i)));
         }
-        return rar5::open(std::move(volumes), limits);
+        return rar5::open(std::move(volumes), limits, std::move(heartbeat));
     }
     return open_libarchive_entries(source, limits);
 }

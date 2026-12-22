@@ -765,4 +765,38 @@ TEST(a_non_solid_file_cannot_see_the_files_before_it) {
     CHECK(throws(Status::Corrupt, [&] { run(s.archive, fs); }));
 }
 
+TEST(decoding_solid_predecessors_nobody_asked_for_counts_against_the_limits) {
+    auto s = solid_archive();                                    // 1: 2000 bytes, 2: 501, 3: 701; only 3 is extracted
+    auto only3 = [](const EntryInfo& e) { return e.name == u"3"; };
+    {   MemoryFs fs; Options o; o.filter = only3; o.limits.max_entry_size = 1999;
+        CHECK(throws(Status::LimitExceeded, [&] { run(s.archive, fs, o); }));
+        CHECK_EQ(fs.final_file_count(), 0u); CHECK(fs.leftover_temps().empty()); }
+    {   MemoryFs fs; Options o; o.filter = only3; o.limits.max_entry_size = 2000; run(s.archive, fs, o); CHECK(fs.file(P("3")) == s.out3); }
+    {   MemoryFs fs; Options o; o.filter = only3; o.limits.max_total_size = 2500;        // 2501 bytes decoded and thrown away
+        CHECK(throws(Status::LimitExceeded, [&] { run(s.archive, fs, o); })); CHECK_EQ(fs.final_file_count(), 0u); }
+    {   MemoryFs fs; Options o; o.filter = only3; o.limits.max_total_size = 2501; run(s.archive, fs, o); CHECK(fs.file(P("3")) == s.out3); }
+}
+
+TEST(decoding_solid_predecessors_can_be_cancelled) {
+    RarModel m;
+    auto f1 = RarBlockBuilder(m).literals(rb(2000, 7)).build();
+    auto out1 = m.file_output();
+    FileOpts first; first.method = 3; first.unpacked_override = out1.size(); first.crc_override = crc_of(out1);
+    FileOpts empty; empty.method = 3; empty.solid = true; empty.unpacked_override = 0;    // nothing of its own: only the history is decoded
+    Rar5Builder b;
+    b.add_file("1", f1, first);
+    b.add_file("empty", {}, empty);
+    auto archive = b.build();
+    {   MemoryFs fs; run(archive, fs); CHECK(fs.has_file(P("empty"))); }                    // the archive itself is fine
+    MemoryFs fs;
+    bool writing = false;
+    fs.on_create_file = [&](const std::u16string&) { writing = true; };
+    Options o;
+    o.filter = [](const EntryInfo& e) { return e.name == u"empty"; };
+    o.cancelled = [&] { return writing; };                                                 // cancel once "empty" is being produced
+    CHECK(throws(Status::Cancelled, [&] { run(archive, fs, o); }));
+    CHECK(!fs.has_file(P("empty")));
+    CHECK(fs.leftover_temps().empty());
+}
+
 UT_MAIN()

@@ -23,6 +23,7 @@ struct Limits {
     std::uint64_t max_total_size = 1ull << 40;     // 1 TiB, declared and actual
     std::uint32_t max_volumes = 65536;
     std::uint64_t max_dictionary = 1ull << 30;     // largest RAR decompression window we will allocate (1 GiB)
+    std::uint64_t max_total_name_length = 64ull << 20;   // UTF-16 units in all entry names together (64 Mi: 128 MiB of text)
     GuardOptions guard;
 };
 

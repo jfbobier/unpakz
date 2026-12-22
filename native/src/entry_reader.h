@@ -44,6 +44,10 @@ struct EntryCursor {
 void read_next_entry(EntryCursor& cursor, const ArchiveSource& source, std::uint64_t index, const Limits& limits,
                      const std::function<bool(const std::uint8_t*, std::size_t)>& sink);
 
-std::unique_ptr<IEntryReader> open_entries(const ArchiveSource& source, const Limits& limits, RarEngine rar5);
+// Called while a reader decodes data nobody asked for (the earlier files of a solid stream, on the way to a later one); throws to stop.
+// libarchive skips inside its own code, where nothing can be called back; our RAR 5 reader calls it at least once per half window.
+using Heartbeat = std::function<void()>;
+
+std::unique_ptr<IEntryReader> open_entries(const ArchiveSource& source, const Limits& limits, RarEngine rar5, Heartbeat heartbeat = {});
 
 }  // namespace unpakz

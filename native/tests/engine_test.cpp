@@ -496,4 +496,48 @@ TEST(the_archive_root_entry_is_a_harmless_no_op) {
     CHECK(throws(Status::UnsafePath, [&] { run(make_targz({file("./", "x")}), fs); }) || fs.final_file_count() == 0);
 }
 
+// ---------------------------------------------------------------- hostile name lists and the space they need
+
+TEST(names_count_against_a_total_length_limit) {
+    auto zip = make_zip({file("aaaa", "1"), file("bbbb", "2"), file("cccc", "3")});     // 12 UTF-16 units of names
+    {   MemoryFs fs; Options o; o.limits.max_total_name_length = 11;
+        CHECK(throws(Status::LimitExceeded, [&] { run(zip, fs, o); }));
+        CHECK_EQ(fs.bytes_written, 0u); CHECK(fs.create_dir_calls.empty()); }
+    {   MemoryFs fs; Options o; o.limits.max_total_name_length = 11;                       // names that are not extracted are still read and kept
+        o.filter = [](const EntryInfo& e) { return e.name == u"aaaa"; };
+        CHECK(throws(Status::LimitExceeded, [&] { run(zip, fs, o); })); }
+    {   MemoryFs fs; Options o; o.limits.max_total_name_length = 12; run(zip, fs, o); CHECK_EQ(fs.final_file_count(), 3u); }
+    Limits l; l.max_total_name_length = 11;
+    CHECK(throws(Status::LimitExceeded, [&] { list_archive(ArchiveSource::from_memory(zip.data(), zip.size()), l); }));
+    l.max_total_name_length = 12;
+    CHECK_EQ(list_archive(ArchiveSource::from_memory(zip.data(), zip.size()), l).size(), 3u);
+}
+
+TEST(folders_that_names_imply_count_against_the_entry_limit) {
+    auto deep = make_zip({file("a/b/c/d.txt", "x")});                                   // one entry, four things to create
+    {   MemoryFs fs; Options o; o.limits.max_entries = 3;
+        CHECK(throws(Status::LimitExceeded, [&] { run(deep, fs, o); })); CHECK(fs.create_dir_calls.empty()); }
+    {   MemoryFs fs; Options o; o.limits.max_entries = 4; run(deep, fs, o); CHECK(fs.has_file(P("a/b/c/d.txt"))); }
+    {   MemoryFs fs; Options o; o.limits.max_entries = 3; o.preflight_pass = false;
+        CHECK(throws(Status::LimitExceeded, [&] { run(deep, fs, o); })); CHECK_EQ(fs.bytes_written, 0u); }
+    {   MemoryFs fs; Options o; o.limits.max_entries = 3;                                    // a folder entry counts like a file
+        CHECK(throws(Status::LimitExceeded, [&] { run(make_zip({dir("a/b/c/d/")}), fs, o); })); }
+    auto named = make_zip({dir("a/"), file("a/b.txt", "x"), dir("A/")});                  // a folder named again is one folder
+    {   MemoryFs fs; Options o; o.limits.max_entries = 3; run(named, fs, o); CHECK(fs.has_file(P("a/b.txt"))); }
+}
+
+TEST(free_space_is_checked_before_anything_is_written) {
+    auto zip = make_zip({file("a", std::string(100, 'x')), file("b", std::string(50, 'y'))});
+    {   MemoryFs fs; fs.free_space = 149;
+        try { run(zip, fs); CHECK(false); }
+        catch (const Error& e) { CHECK(e.status() == Status::Io); CHECK(std::string(e.what()).find("free space") != std::string::npos); }
+        CHECK_EQ(fs.bytes_written, 0u); CHECK(fs.create_dir_calls.empty());
+        CHECK(fs.space_queries == std::vector<std::u16string>{kRoot}); }                     // the destination does not exist yet: its drive is asked
+    {   MemoryFs fs; fs.free_space = 150; fs.dirs.insert(fold(kDest)); run(zip, fs); CHECK_EQ(fs.final_file_count(), 2u);
+        CHECK(fs.space_queries == std::vector<std::u16string>{kDest}); }
+    {   MemoryFs fs; run(zip, fs); CHECK_EQ(fs.final_file_count(), 2u); }                     // a file system that cannot tell is not refused
+    {   MemoryFs fs; fs.free_space = 100; Options o; o.filter = [](const EntryInfo& e) { return e.name == u"a"; };
+        run(zip, fs, o); CHECK(fs.has_file(P("a"))); }                                      // only what will be written counts
+}
+
 UT_MAIN()

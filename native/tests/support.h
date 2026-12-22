@@ -76,6 +76,8 @@ public:
     std::uint64_t bytes_written = 0;
     int commits = 0;
     std::function<void(const std::u16string&)> on_create_file;   // fired when a writer is created (race injection)
+    std::optional<std::uint64_t> free_space;                     // what available_space reports (nothing: cannot tell)
+    std::vector<std::u16string> space_queries;
     int temp_counter = 0;
 
     MemoryFs() { dirs.insert(fold(kRoot)); }
@@ -108,7 +110,15 @@ public:
         if (dirs.insert(k).second) created_dirs.push_back(path);
     }
 
-    std::unique_ptr<IFileWriter> create_file(const std::u16string& final_path, std::uint64_t) override;
+    // Writers are made by MemFolder; this is where the race hooks fire.
+    std::unique_ptr<IFileWriter> create_file(const std::u16string& final_path, std::uint64_t preallocate);
+
+    std::unique_ptr<IFolder> open_folder(const std::u16string& path) override;
+
+    std::optional<std::uint64_t> available_space(const std::u16string& path) override {
+        space_queries.push_back(path);
+        return free_space;
+    }
 };
 
 class MemWriter : public IFileWriter {
@@ -141,6 +151,37 @@ private:
     std::u16string temp_, final_;
     bool committed_ = false;
 };
+
+// A folder by path: the in-memory file system has no links that could be swapped in, so a path is as good as a handle here.
+class MemFolder : public IFolder {
+public:
+    MemFolder(MemoryFs& fs, std::u16string path) : fs_(fs), path_(std::move(path)) {}
+    PathKind get_kind(const std::u16string& name) override { return fs_.get_kind(child(name)); }
+    std::unique_ptr<IFolder> open_folder(const std::u16string& name) override {
+        const auto path = child(name);
+        switch (fs_.get_kind(path)) {
+            case PathKind::None: fs_.create_directory(path); break;
+            case PathKind::Directory: break;
+            case PathKind::File: throw Error(Status::Conflict, "is a file where a folder is needed");
+            case PathKind::ReparsePoint: throw Error(Status::Conflict, "is a link; refusing to extract through it");
+        }
+        return std::make_unique<MemFolder>(fs_, path);
+    }
+    std::unique_ptr<IFileWriter> create_file(const std::u16string& name, std::uint64_t preallocate) override { return fs_.create_file(child(name), preallocate); }
+
+private:
+    MemoryFs& fs_;
+    std::u16string path_;
+    std::u16string child(const std::u16string& name) const {
+        return path_ + (path_.back() == kNativeSeparator ? std::u16string() : std::u16string(1, kNativeSeparator)) + name;
+    }
+};
+
+inline std::unique_ptr<IFolder> MemoryFs::open_folder(const std::u16string& path) {
+    const auto kind = get_kind(path);
+    if (kind != PathKind::Directory && kind != PathKind::ReparsePoint) throw Error(Status::Io, "destination folder missing");
+    return std::make_unique<MemFolder>(*this, path);
+}
 
 inline std::unique_ptr<IFileWriter> MemoryFs::create_file(const std::u16string& final_path, std::uint64_t preallocate) {
     preallocations.push_back(preallocate);

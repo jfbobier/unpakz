@@ -38,6 +38,7 @@ public:
 };
 
 // Parses every header of the set (volumes in order, first volume first) and returns a reader. Throws Error.
-std::unique_ptr<Reader> open(std::vector<std::unique_ptr<Volume>> volumes, const Limits& limits);
+// `heartbeat` (optional) is called while earlier files of a solid group are decoded only to reach a later one.
+std::unique_ptr<Reader> open(std::vector<std::unique_ptr<Volume>> volumes, const Limits& limits, Heartbeat heartbeat = {});
 
 }  // namespace unpakz::rar5

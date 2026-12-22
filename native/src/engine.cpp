@@ -1,8 +1,10 @@
 #include "engine.h"
 
 #include <algorithm>
-#include <set>
-#include <unordered_set>
+#include <cstdio>
+#include <iterator>
+#include <string_view>
+#include <unordered_map>
 
 #include "entry_reader.h"
 #include "scoped_locale.h"
@@ -66,6 +68,64 @@ std::u16string display(const std::u16string& s) {
 
 std::string narrow(const std::u16string& s) { return utf16_to_utf8(display(s)); }
 
+// Paths as a tree of folded names, one node per distinct file or folder. Memory grows with the length of the distinct names; a set of every
+// folder prefix of every path grows with depth times length instead, which a tar.gz of a few kilobytes can push past 300 MiB.
+class PathTree {
+public:
+    enum class Kind : std::uint8_t { Folder, File };
+    static constexpr std::size_t kRoot = 0;
+
+    // The child `name` (folded) of `parent`, added with `kind` when it is new; `added` says which.
+    std::size_t child(std::size_t parent, std::u16string name, Kind kind, bool& added) {
+        auto [it, inserted] = index_.try_emplace(Key{parent, std::move(name)}, kinds_.size());
+        if (inserted) kinds_.push_back(kind);
+        added = inserted;
+        return it->second;
+    }
+    Kind kind(std::size_t node) const { return kinds_[node]; }
+    std::size_t size() const { return kinds_.size() - 1; }      // files and folders, not counting the root
+
+private:
+    struct Key {
+        std::size_t parent;
+        std::u16string name;
+        bool operator==(const Key&) const = default;
+    };
+    struct KeyHash {
+        std::size_t operator()(const Key& k) const noexcept {
+            return std::hash<std::u16string>{}(k.name) ^ (k.parent * static_cast<std::size_t>(0x9E3779B97F4A7C15ull));
+        }
+    };
+    std::unordered_map<Key, std::size_t, KeyHash> index_;
+    std::vector<Kind> kinds_{Kind::Folder};
+};
+
+// Every name that is read is kept (in the listing, in the plan), so all of them together are bounded like any other size.
+void charge_name(std::uint64_t& total, const EntryInfo& info, const Limits& limits) {
+    total += info.name.size();
+    if (total > limits.max_total_name_length) throw Error(Status::LimitExceeded, "the names in the archive are too long in total");
+}
+
+std::string size_text(std::uint64_t bytes) {
+    const char* units[] = {"bytes", "KB", "MB", "GB", "TB"};
+    double v = static_cast<double>(bytes);
+    std::size_t u = 0;
+    while (v >= 1024 && u + 1 < std::size(units)) { v /= 1024; ++u; }
+    char buf[32];
+    std::snprintf(buf, sizeof buf, u == 0 ? "%.0f %s" : "%.1f %s", v, units[u]);
+    return buf;
+}
+
+// The folder that contains `path`, or nothing for a root ("/", "C:\\") or a bare name.
+std::u16string parent_path(std::u16string path) {
+    while (path.size() > 1 && (path.back() == u'/' || path.back() == u'\\') && !(path.size() == 3 && path[1] == u':')) path.pop_back();
+    const auto sep = path.find_last_of(u"/\\");
+    if (sep == std::u16string::npos || sep + 1 == path.size()) return {};
+    if (sep == 0) return path.substr(0, 1);
+    if (sep == 2 && path[1] == u':') return path.substr(0, 3);
+    return path.substr(0, sep);
+}
+
 struct Entry {
     EntryInfo info;
     bool name_valid = true;
@@ -127,6 +187,7 @@ public:
 
     Decision add(const Entry& e) {
         if (++seen_ > limits_.max_entries) throw Error(Status::LimitExceeded, "the archive has too many entries");
+        charge_name(names_, e.info, limits_);
         if (filter_ && !filter_(e.info)) return {Action::Skip, std::nullopt};
 
         // The archive root itself ("./" in tar, an empty folder name in some zips) is a harmless no-op, not an attack.
@@ -141,22 +202,27 @@ public:
         if (e.info.kind == EntryKind::File && !e.unsupported.empty())
             throw Error(Status::Unsupported, "'" + narrow(e.info.relative_path) + "': " + e.unsupported);
 
-        const auto key = fold(e.info.relative_path);
-        // every parent directory must not be a file
-        for (std::size_t slash = key.find(u'/'); slash != std::u16string::npos; slash = key.find(u'/', slash + 1)) {
-            auto parent = key.substr(0, slash);
-            if (files_.count(parent)) throw Error(Status::Conflict, "'" + narrow(e.info.relative_path) + "' needs a folder where another entry is a file");
-            dirs_.insert(parent);
+        // every folder on the way must not be a file; every distinct file and folder counts like an entry (each is created on disk)
+        const auto& rel = e.info.relative_path;
+        std::size_t node = PathTree::kRoot, start = 0;
+        bool added = false;
+        for (std::size_t slash = rel.find(u'/'); slash != std::u16string::npos; slash = rel.find(u'/', start)) {
+            node = tree_.child(node, fold(rel.substr(start, slash - start)), PathTree::Kind::Folder, added);
+            if (added) count_path();
+            else if (tree_.kind(node) == PathTree::Kind::File) throw Error(Status::Conflict, "'" + narrow(rel) + "' needs a folder where another entry is a file");
+            start = slash + 1;
         }
 
         if (e.info.kind == EntryKind::Directory) {
-            if (files_.count(key)) throw Error(Status::Conflict, "'" + narrow(e.info.relative_path) + "' is both a file and a folder in the archive");
-            dirs_.insert(key);
+            node = tree_.child(node, fold(rel.substr(start)), PathTree::Kind::Folder, added);
+            if (added) count_path();
+            else if (tree_.kind(node) == PathTree::Kind::File) throw Error(Status::Conflict, "'" + narrow(rel) + "' is both a file and a folder in the archive");
             return {Action::Directory, std::nullopt};
         }
 
-        if (dirs_.count(key) || !files_.insert(key).second)
-            throw Error(Status::Conflict, "'" + narrow(e.info.relative_path) + "' appears more than once in the archive");
+        tree_.child(node, fold(rel.substr(start)), PathTree::Kind::File, added);
+        if (!added) throw Error(Status::Conflict, "'" + narrow(rel) + "' appears more than once in the archive");
+        count_path();
 
         if (e.info.size_known) {
             if (e.info.size > limits_.max_entry_size) throw Error(Status::LimitExceeded, "'" + narrow(e.info.relative_path) + "' is larger than the allowed entry size");
@@ -172,13 +238,17 @@ private:
     const Limits& limits_;
     std::function<bool(const EntryInfo&)> filter_;
     std::uint64_t seen_ = 0;
+    std::uint64_t names_ = 0;
     std::uint64_t declared_total_ = 0;
-    std::set<std::u16string> files_, dirs_;
+    PathTree tree_;
+
+    void count_path() const {
+        if (tree_.size() > limits_.max_entries) throw Error(Status::LimitExceeded, "the archive names too many files and folders");
+    }
 };
 
 struct PlannedItem {
     std::uint64_t index;
-    std::u16string name;
     std::u16string relative;
     bool directory;
 };
@@ -196,8 +266,10 @@ public:
         if (o_.preflight_pass) {
             plan = plan_pass(declared_total);
             preflight(plan);
+            require_space(declared_total);
         }
         ensure_root();
+        root_ = fs_.open_folder(dest_);
         write_pass(plan, declared_total);
         return result_;
     }
@@ -208,7 +280,12 @@ private:
     const Options& o_;
     IFileSystem& fs_;
     Result result_;
-    std::set<std::u16string> verified_dirs_;
+    struct OpenFolder {
+        std::u16string name;
+        std::unique_ptr<IFolder> folder;
+    };
+    std::unique_ptr<IFolder> root_;
+    std::vector<OpenFolder> chain_;       // the folders of the path being written, from the destination down
 
     void check_cancel() const {
         if (o_.cancelled && o_.cancelled()) throw Error(Status::Cancelled, "cancelled");
@@ -224,7 +301,7 @@ private:
             check_cancel();
             auto entry = analyze(facts, index, o_.limits);
             auto d = planner.add(entry);
-            if (d.action != Planner::Action::Skip) plan.push_back({index, entry.info.name, entry.info.relative_path, d.action == Planner::Action::Directory});
+            if (d.action != Planner::Action::Skip) plan.push_back({index, entry.info.relative_path, d.action == Planner::Action::Directory});
             ++index;
         }
         declared_total = planner.declared_total();
@@ -233,19 +310,22 @@ private:
 
     // Everything that can be decided against the file system is decided before the first byte is written.
     void preflight(const std::vector<PlannedItem>& plan) {
-        std::set<std::u16string> checked;
+        PathTree checked;
         bool replaceable = false;
         for (auto& item : plan) {
             // parents (and directory entries): nothing in the way, nothing redirected
             const auto last_slash = item.relative.rfind(u'/');
             const std::u16string parents = item.directory ? item.relative : (last_slash == std::u16string::npos ? std::u16string() : item.relative.substr(0, last_slash));
             std::u16string prefix;
+            std::size_t node = PathTree::kRoot;
             for (std::size_t start = 0; !parents.empty() && start <= parents.size();) {
                 auto end = parents.find(u'/', start);
                 if (end == std::u16string::npos) end = parents.size();
                 if (!prefix.empty()) prefix.push_back(u'/');
                 prefix.append(parents, start, end - start);
-                if (checked.insert(prefix).second) {
+                bool added = false;
+                node = checked.child(node, fold(parents.substr(start, end - start)), PathTree::Kind::Folder, added);
+                if (added) {
                     auto kind = fs_.get_kind(join_native(dest_, prefix));
                     if (kind == PathKind::File) throw Error(Status::Conflict, "'" + narrow(prefix) + "' exists as a file where a folder is needed");
                     if (kind == PathKind::ReparsePoint) throw Error(Status::Conflict, "'" + narrow(prefix) + "' is a link; refusing to extract through it");
@@ -265,6 +345,20 @@ private:
         if (replaceable) throw Error(Status::DestinationExists, "one or more destination files already exist");
     }
 
+    // Declared sizes bound what will be written (an entry that produces more than it declares is refused), so a drive without room for
+    // them is refused before the first byte. Entries without a declared size promise nothing; the limits apply to them while writing.
+    void require_space(std::uint64_t needed) {
+        std::u16string folder = dest_;
+        for (auto kind = fs_.get_kind(folder); kind != PathKind::Directory && kind != PathKind::ReparsePoint; kind = fs_.get_kind(folder)) {
+            if (kind == PathKind::File) return;                  // ensure_root reports it
+            folder = parent_path(folder);
+            if (folder.empty()) return;
+        }
+        const auto free = fs_.available_space(folder);
+        if (free && needed > *free)
+            throw Error(Status::Io, "there is not enough free space at the destination (" + size_text(needed) + " needed, " + size_text(*free) + " free)");
+    }
+
     void ensure_root() {
         std::vector<std::u16string> chain;
         std::u16string cur = dest_;
@@ -282,29 +376,34 @@ private:
         for (auto it = chain.rbegin(); it != chain.rend(); ++it) fs_.create_directory(*it);
     }
 
-    void ensure_directory(const std::u16string& relative_dir) {
+    // Opens, creating as needed, the folder `relative_dir` below the destination. Each folder is opened from its parent's handle and never
+    // through a link (see IFolder), so checking a folder and writing into it cannot be told apart by a swap in between. Only the folders of
+    // the current path stay open.
+    IFolder& ensure_directory(const std::u16string& relative_dir) {
         require_confined(relative_dir);
-        std::u16string prefix;
-        for (std::size_t start = 0; start <= relative_dir.size();) {
+        std::size_t depth = 0;
+        for (std::size_t start = 0; start <= relative_dir.size(); ++depth) {
             auto end = relative_dir.find(u'/', start);
             if (end == std::u16string::npos) end = relative_dir.size();
-            if (!prefix.empty()) prefix.push_back(u'/');
-            prefix.append(relative_dir, start, end - start);
+            const std::u16string name = relative_dir.substr(start, end - start);
             start = end + 1;
-            if (verified_dirs_.count(prefix)) continue;
-            auto full = join_native(dest_, prefix);
-            switch (fs_.get_kind(full)) {
-                case PathKind::None: fs_.create_directory(full); break;
-                case PathKind::Directory: break;
-                case PathKind::File: throw Error(Status::Conflict, "'" + narrow(prefix) + "' is a file where a folder is needed");
-                case PathKind::ReparsePoint: throw Error(Status::Conflict, "'" + narrow(prefix) + "' is a link; refusing to extract through it");
+            if (depth < chain_.size() && chain_[depth].name == name) continue;
+            chain_.resize(depth);                                // leaves the folders of the previous path
+            IFolder& parent = depth == 0 ? *root_ : *chain_.back().folder;
+            try {
+                auto folder = parent.open_folder(name);
+                chain_.push_back({name, std::move(folder)});
+            } catch (const Error& e) {
+                if (e.status() != Status::Conflict) throw;
+                throw Error(Status::Conflict, "'" + narrow(relative_dir.substr(0, end)) + "' " + e.what());
             }
-            verified_dirs_.insert(prefix);
         }
+        chain_.resize(depth);
+        return *chain_.back().folder;
     }
 
     void write_pass(const std::vector<PlannedItem>& plan, std::uint64_t declared_total) {
-        auto reader = open_entries(source_, o_.limits, o_.rar5_engine);
+        auto reader = open_entries(source_, o_.limits, o_.rar5_engine, [this] { check_cancel(); });
         EntryFacts facts;
         Planner planner(o_.limits, o_.filter);
         std::uint64_t index = 0;
@@ -342,11 +441,11 @@ private:
     void extract_file(IEntryReader& reader, const Entry& entry, std::uint64_t& total_written, std::uint64_t& progress_total) {
         const auto& rel = entry.info.relative_path;
         require_confined(rel);
-        auto slash = rel.rfind(u'/');
-        if (slash != std::u16string::npos) ensure_directory(rel.substr(0, slash));
+        const auto slash = rel.rfind(u'/');
+        IFolder& folder = slash == std::u16string::npos ? *root_ : ensure_directory(rel.substr(0, slash));
+        const std::u16string name = slash == std::u16string::npos ? rel : rel.substr(slash + 1);
 
-        const auto full = join_native(dest_, rel);
-        switch (fs_.get_kind(full)) {      // re-checked: it may have changed since the pre-flight
+        switch (folder.get_kind(name)) {      // re-checked: it may have changed since the pre-flight
             case PathKind::Directory: throw Error(Status::Conflict, "a folder exists where '" + narrow(rel) + "' should be written");
             case PathKind::File:
             case PathKind::ReparsePoint:
@@ -357,7 +456,7 @@ private:
         }
 
         const std::uint64_t declared = entry.info.size_known ? entry.info.size : 0;
-        auto writer = fs_.create_file(full, declared <= kPreallocateLimit ? declared : 0);
+        auto writer = folder.create_file(name, declared <= kPreallocateLimit ? declared : 0);
 
         std::uint64_t written = 0;
         reader.read_data([&](const std::uint8_t* buf, std::size_t size, std::uint64_t offset) {
@@ -414,10 +513,11 @@ std::vector<EntryInfo> list_archive(const ArchiveSource& source, const Limits& l
     auto reader = open_entries(source, limits, RarEngine::Native);
     EntryFacts facts;
     std::vector<EntryInfo> out;
-    std::uint64_t index = 0;
+    std::uint64_t index = 0, names = 0;
     while (reader->next(facts)) {
         if (index >= limits.max_entries) throw Error(Status::LimitExceeded, "the archive has too many entries");
         out.push_back(analyze(facts, index++, limits).info);
+        charge_name(names, out.back(), limits);
     }
     return out;
 }

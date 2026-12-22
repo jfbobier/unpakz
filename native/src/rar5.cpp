@@ -1067,8 +1067,8 @@ private:
 
 class ReaderImpl : public Reader {
 public:
-    ReaderImpl(std::vector<std::unique_ptr<Volume>> volumes, std::vector<FileInfo> files, const Limits& limits)
-        : volumes_(std::move(volumes)), files_(std::move(files)), limits_(limits) {
+    ReaderImpl(std::vector<std::unique_ptr<Volume>> volumes, std::vector<FileInfo> files, const Limits& limits, Heartbeat heartbeat)
+        : volumes_(std::move(volumes)), files_(std::move(files)), limits_(limits), heartbeat_(std::move(heartbeat)) {
         assign_groups();
     }
 
@@ -1113,6 +1113,8 @@ private:
     std::vector<std::unique_ptr<Volume>> volumes_;
     std::vector<FileInfo> files_;
     Limits limits_;
+    Heartbeat heartbeat_;
+    std::uint64_t discarded_ = 0;       // bytes decoded only to fill a solid window
     std::vector<std::vector<std::size_t>> groups_;
     DecoderStats stats_;
     std::size_t next_ = 0, current_ = 0;
@@ -1186,13 +1188,22 @@ private:
             sink(d, n, offset);
             offset += n;
         };
-        const Emit discard = [](const std::uint8_t*, std::size_t) {};
+        const Emit discard = [this](const std::uint8_t*, std::size_t) { if (heartbeat_) heartbeat_(); };
 
         try {
             if (!decoder_ || decoder_group_ != f.group || decoder_next_ > f.group_index) {
                 decoder_ = std::make_unique<Decoder>(dictionary, window_limit, stats_);
                 decoder_group_ = f.group;
                 decoder_next_ = 0;
+            }
+
+            // The earlier files are decoded only to fill the window, and that work is bounded like extraction itself: each file by the entry
+            // limit, all of them together by the total limit, checked before any of it starts.
+            for (int i = decoder_next_; i < f.group_index; ++i) {
+                const std::uint64_t size = files_[members[static_cast<std::size_t>(i)]].unpacked;
+                if (size > limits_.max_entry_size) throw Error(Status::LimitExceeded, "An earlier file of the solid group is larger than the allowed entry size.");
+                discarded_ += size;
+                if (discarded_ < size || discarded_ > limits_.max_total_size) throw Error(Status::LimitExceeded, "The solid group needs more decoding than the allowed total size.");
             }
 
             while (decoder_next_ < f.group_index) {
@@ -1226,12 +1237,12 @@ std::unique_ptr<Volume> file_volume(const std::u16string& path, const platform::
 bool has_signature(const std::uint8_t* data, std::size_t size) { return size >= sizeof kSignature && std::memcmp(data, kSignature, sizeof kSignature) == 0; }
 bool has_rar4_signature(const std::uint8_t* data, std::size_t size) { return size >= sizeof kSignature4 && std::memcmp(data, kSignature4, sizeof kSignature4) == 0; }
 
-std::unique_ptr<Reader> open(std::vector<std::unique_ptr<Volume>> volumes, const Limits& limits) {
+std::unique_ptr<Reader> open(std::vector<std::unique_ptr<Volume>> volumes, const Limits& limits, Heartbeat heartbeat) {
     if (volumes.empty()) throw Error(Status::InvalidArgument, "At least one volume is required.");
     if (volumes.size() > limits.max_volumes) throw Error(Status::LimitExceeded, "Too many volumes.");
     VolumeParser parser(volumes, limits);
     auto files = parser.run();
-    return std::make_unique<ReaderImpl>(std::move(volumes), std::move(files), limits);
+    return std::make_unique<ReaderImpl>(std::move(volumes), std::move(files), limits, std::move(heartbeat));
 }
 
 }  // namespace unpakz::rar5
