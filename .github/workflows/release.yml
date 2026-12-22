@@ -9,7 +9,6 @@ name: Release
 on:
   push:
     tags: ['v*']
-    branches: ['ci-release']          # TEMPORARY: dry runs while the workflow is set up; removed before merging to main
   workflow_dispatch:
     inputs:
       draft:
@@ -94,7 +93,7 @@ jobs:
   release:
     name: Draft release
     needs: [linux, windows]
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.draft || github.ref == 'refs/heads/ci-release'
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
