@@ -105,9 +105,11 @@ try {
     Assert-TestValue $arp 'QuietUninstallString' ('"' + $folder + '\Uninstall.exe" /S')
     Assert-TestValue $arp 'DisplayVersion' $version
     foreach ($part in 'App','Cli') {
-        foreach ($file in Get-ChildItem -File -LiteralPath "$stage\$part") {
-            if ((Get-FileHash -LiteralPath (Join-Path $folder $file.Name)).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
-                throw "Installed file mismatch for $($file.Name)"
+        $root = (Get-Item -LiteralPath "$stage\$part").FullName.TrimEnd('\')
+        foreach ($file in Get-ChildItem -File -Recurse -LiteralPath $root) {
+            $relative = $file.FullName.Substring($root.Length + 1)       # language folders included (fr\ZipCurrent.resources.dll...)
+            if ((Get-FileHash -LiteralPath (Join-Path $folder $relative)).Hash -ne (Get-FileHash -LiteralPath $file.FullName).Hash) {
+                throw "Installed file mismatch for $relative"
             }
         }
     }

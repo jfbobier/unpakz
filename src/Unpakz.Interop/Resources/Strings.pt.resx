@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (pt). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ErrorMissingVolume" xml:space="preserve">
+    <value>A parte {0} deste arquivo compactado de várias partes está faltando. Mantenha todas as partes (nome.part1.rar, nome.part2.rar…) na mesma pasta e abra a primeira.</value>
+  </data>
+  <data name="ErrorCancelled" xml:space="preserve">
+    <value>A extração foi cancelada.</value>
+  </data>
+  <data name="ErrorFileNotFound" xml:space="preserve">
+    <value>Arquivo não encontrado: {0}</value>
+  </data>
+  <data name="ErrorFolderNotFound" xml:space="preserve">
+    <value>Pasta não encontrada: {0}</value>
+  </data>
+  <data name="ErrorAccessDenied" xml:space="preserve">
+    <value>O acesso foi negado. Escolha outra pasta ou verifique as permissões da pasta.</value>
+  </data>
+  <data name="ErrorDiskFull" xml:space="preserve">
+    <value>O disco está cheio. Libere espaço ou escolha outra unidade.</value>
+  </data>
+  <data name="ErrorFileOperation" xml:space="preserve">
+    <value>Falha em uma operação de arquivo: {0}</value>
+  </data>
+  <data name="ErrorUnexpected" xml:space="preserve">
+    <value>Erro inesperado ({0}): {1}</value>
+  </data>
+  <data name="ErrorCorrupt" xml:space="preserve">
+    <value>O arquivo compactado está danificado ou incompleto. ({0})</value>
+  </data>
+  <data name="ErrorUnsupported" xml:space="preserve">
+    <value>Este arquivo compactado usa um recurso que ainda não é compatível. ({0})</value>
+  </data>
+  <data name="ErrorLimitExceeded" xml:space="preserve">
+    <value>O arquivo compactado excede um limite de segurança. ({0})</value>
+  </data>
+  <data name="ErrorUnsafePath" xml:space="preserve">
+    <value>O arquivo compactado contém um arquivo que seria gravado fora da pasta escolhida ou de forma insegura, por isso foi recusado. Nada foi extraído. ({0})</value>
+  </data>
+  <data name="ErrorDestinationExists" xml:space="preserve">
+    <value>O destino já contém arquivos com os mesmos nomes.</value>
+  </data>
+  <data name="ErrorConflict" xml:space="preserve">
+    <value>Há um conflito entre nomes de arquivos ou pastas. ({0})</value>
+  </data>
+  <data name="ExtractedFiles_One" xml:space="preserve">
+    <value>{0} arquivo extraído para {1}.</value>
+  </data>
+  <data name="ExtractedFiles_Other" xml:space="preserve">
+    <value>{0} arquivos extraídos para {1}.</value>
+  </data>
+  <data name="SkippedEntries_One" xml:space="preserve">
+    <value>{0} item ignorado (links, arquivos especiais ou arquivos que já existiam).</value>
+  </data>
+  <data name="SkippedEntries_Other" xml:space="preserve">
+    <value>{0} itens ignorados (links, arquivos especiais ou arquivos que já existiam).</value>
+  </data>
+  <data name="NotAnArchive" xml:space="preserve">
+    <value>Este arquivo não é um arquivo compactado compatível.</value>
+  </data>
+  <data name="DragNoSize" xml:space="preserve">
+    <value>Um arquivo não tem tamanho declarado. Use “Escolher onde extrair…”.</value>
+  </data>
+  <data name="DragRefusedName" xml:space="preserve">
+    <value>O arquivo compactado contém um nome que foi recusado.</value>
+  </data>
+  <data name="DragUnsafeName" xml:space="preserve">
+    <value>Um nome de item não passou na verificação do aplicativo.</value>
+  </data>
+  <data name="DragPathTooLong" xml:space="preserve">
+    <value>Um caminho é longo demais para ser arrastado. Use “Escolher onde extrair…”.</value>
+  </data>
+  <data name="DragDuplicateName" xml:space="preserve">
+    <value>Dois itens têm o mesmo nome.</value>
+  </data>
+  <data name="DescriptorPathTooLong" xml:space="preserve">
+    <value>Um caminho é longo demais para o Explorador de Arquivos.</value>
+  </data>
+</root>

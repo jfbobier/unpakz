@@ -15,6 +15,10 @@ internal sealed class FormsFolderPicker : IFolderPicker
 
 internal sealed class FormsPrompt : IPrompt
 {
-    public bool ConfirmReplace(string message) =>
-        MessageBox.Show(Form.ActiveForm, message, "ZipCurrent", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    public ReplaceChoice AskReplace(string message)
+    {
+        using var dialog = new ReplaceDialog(message);
+        dialog.ShowDialog(Form.ActiveForm);
+        return dialog.Choice;
+    }
 }

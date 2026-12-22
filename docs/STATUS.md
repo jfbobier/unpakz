@@ -1,16 +1,18 @@
 # ZipCurrent 1.0.0 verification
 
+Rebuilt on 2026-12-22 with six interface languages and the hardening in [decision 0008](decisions/0008-hostile-names-folder-handles-and-free-space.md). Rows marked *1.0.0* were not repeated for the rebuild.
+
 | Check | Result |
 |---|---|
-| Windows x64, Visual Studio 2026 Build Tools, MSVC 14.52, Windows SDK 10.0.26100 | All 7 native programs passed |
-| Windows managed suites | 68 tests on .NET 8 and 37 on .NET Framework 4.8 passed |
-| Arch WSL | 7 native programs and 68 managed tests passed. All 7 native programs passed under AddressSanitizer and UBSan |
-| Differential harness with the external corpus | 56 matching results, 43 cases refused by both implementations, 9 documented differences, 0 unexpected failures |
-| Mutation catalogue | 210 entries matched a unique location. The full mutation campaign was not repeated for this release |
-| Windows Shell folder target and portable CLI | ZIP, tar.gz and solid RAR5 transferred 9 files with matching bytes, including empty and nested files |
+| Windows x64, Visual Studio 2026 Build Tools, MSVC 14.52, Windows SDK 10.0.26100 | All 9 native programs passed, including folder swaps against real junctions |
+| Windows managed suites | 160 tests on .NET and 67 on .NET Framework 4.8 passed |
+| Arch WSL | 9 native programs and 160 managed tests passed. All 9 native programs passed under AddressSanitizer and UBSan |
+| Differential harness with the external corpus (*1.0.0*) | 56 matching results, 43 cases refused by both implementations, 9 documented differences, 0 unexpected failures |
+| Mutation catalogue | 230 entries matched a unique location. The 20 new entries for decision 0008 were each caught by a test; the full campaign was not repeated |
+| Windows Shell folder target and portable CLI (*1.0.0*) | ZIP, tar.gz and solid RAR5 transferred 9 files with matching bytes, including empty and nested files |
 | Setup | Isolated install, reinstall, file hashes, Shell command resolution, association preservation and removal, GUI startup, CLI and uninstall |
 
-The workflow tests cover archive changes during overwrite confirmation, selection and drag after a path is replaced, multi-volume reads, stale lists, progress reset, sorting, duplicate names, directory ordering, decoder block boundaries and final checksum failures. The WinForms layout suite exercises four font scales and three main window sizes.
+The workflow tests cover archive changes during overwrite confirmation, selection and drag after a path is replaced, multi-volume reads, stale lists, progress reset, sorting, duplicate names, directory ordering, decoder block boundaries and final checksum failures. The WinForms layout suite exercises four font scales and three main window sizes in all six languages, and checks that no English text is left on screen.
 
 ## Test boundaries
 

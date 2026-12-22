@@ -52,7 +52,7 @@ public sealed class ArchiveSession : IDisposable
         try
         {
             var format = DetectFormat(full);
-            if (entries.Count == 0 && format == "ARCHIVE") throw new UnpakzException(UnpakzStatus.Unsupported, "This file is not a supported archive.");
+            if (entries.Count == 0 && format == "ARCHIVE") throw new UnpakzException(UnpakzStatus.Unsupported, Strings.NotAnArchive);
             return new ArchiveSession(handle, full, VolumeFiles.Find(full), entries, format);
         }
         catch

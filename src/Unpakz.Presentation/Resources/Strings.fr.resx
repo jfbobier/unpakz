@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (fr). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="StatusOpenHint" xml:space="preserve">
+    <value>Ctrl+O pour ouvrir une archive</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>Prêt.</value>
+  </data>
+  <data name="StatusSelectFirst" xml:space="preserve">
+    <value>Sélectionnez d’abord un ou plusieurs fichiers.</value>
+  </data>
+  <data name="StatusExtracting" xml:space="preserve">
+    <value>Extraction…</value>
+  </data>
+  <data name="PickExtractAll" xml:space="preserve">
+    <value>Extraire tous les fichiers vers</value>
+  </data>
+  <data name="PickExtractSelected" xml:space="preserve">
+    <value>Extraire les fichiers sélectionnés vers</value>
+  </data>
+  <data name="ConfirmReplace" xml:space="preserve">
+    <value>Certains fichiers existent déjà dans {0}. Les remplacer, ou les ignorer et extraire le reste ?</value>
+  </data>
+  <data name="DragArchiveChanged" xml:space="preserve">
+    <value>L’archive a changé. Recommencez le glisser-déposer.</value>
+  </data>
+  <data name="FileCount_One" xml:space="preserve">
+    <value>{0} fichier</value>
+  </data>
+  <data name="FileCount_Other" xml:space="preserve">
+    <value>{0} fichiers</value>
+  </data>
+  <data name="PartCount_One" xml:space="preserve">
+    <value>{0} partie</value>
+  </data>
+  <data name="PartCount_Other" xml:space="preserve">
+    <value>{0} parties</value>
+  </data>
+  <data name="KindFolder" xml:space="preserve">
+    <value>Dossier</value>
+  </data>
+  <data name="KindFile" xml:space="preserve">
+    <value>Fichier</value>
+  </data>
+  <data name="KindLink" xml:space="preserve">
+    <value>Lien</value>
+  </data>
+  <data name="KindSpecial" xml:space="preserve">
+    <value>Spécial</value>
+  </data>
+</root>

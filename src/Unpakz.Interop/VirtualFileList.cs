@@ -63,22 +63,22 @@ public sealed class VirtualFileList
             if (keep is not null && !keep.Contains((int)e.Index)) continue;
             if (e.Kind != EntryKind.File && e.Kind != EntryKind.Directory) { skipped++; continue; }
             if (e.Kind == EntryKind.File && !e.SizeKnown)
-                throw new UnpakzException(UnpakzStatus.Unsupported, "A file has no declared size. Use \"Extract to…\" instead.");
+                throw new UnpakzException(UnpakzStatus.Unsupported, Strings.DragNoSize);
 
             if (e.RelativePath.Length == 0)
             {
                 if (e.Kind == EntryKind.Directory) continue;          // the archive's root entry ("./")
-                throw new UnpakzException(UnpakzStatus.UnsafePath, "The archive contains a name that was refused.");
+                throw new UnpakzException(UnpakzStatus.UnsafePath, Strings.DragRefusedName);
             }
 
-            if (!SafeNames.IsSafeRelativePath(e.RelativePath)) throw new UnpakzException(UnpakzStatus.UnsafePath, "An entry name failed the client-side check.");
+            if (!SafeNames.IsSafeRelativePath(e.RelativePath)) throw new UnpakzException(UnpakzStatus.UnsafePath, Strings.DragUnsafeName);
             var path = e.RelativePath.Replace('/', '\\');
             if (path.Length > MaxDescriptorName)
-                throw new UnpakzException(UnpakzStatus.LimitExceeded, "A path is too long to drag out. Use \"Extract to…\" instead.");
+                throw new UnpakzException(UnpakzStatus.LimitExceeded, Strings.DragPathTooLong);
             if (seen.TryGetValue(path, out var previous))
             {
                 if (previous == EntryKind.Directory && e.Kind == EntryKind.Directory) continue;
-                throw new UnpakzException(UnpakzStatus.Conflict, "Two entries have the same name.");
+                throw new UnpakzException(UnpakzStatus.Conflict, Strings.DragDuplicateName);
             }
             seen.Add(path, e.Kind);
 
@@ -113,7 +113,7 @@ public static class FileGroupDescriptor
         {
             var item = items[i];
             if (item.RelativePath.Length >= NameChars)
-                throw new UnpakzException(UnpakzStatus.LimitExceeded, "A path is too long for a shell file descriptor.");
+                throw new UnpakzException(UnpakzStatus.LimitExceeded, Strings.DescriptorPathTooLong);
 
             var d = 4 + (DescriptorSize * i);
             var flags = FdAttributes | FdProgressUi;

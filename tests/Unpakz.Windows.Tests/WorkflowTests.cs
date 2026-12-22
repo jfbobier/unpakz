@@ -33,14 +33,15 @@ public sealed class WorkflowTests : IDisposable
     {
         Sta.Run(() =>
         {
-            using var model = new MainViewModel(new FakePicker(null), new FakePrompt(false));
+            using var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel));
             using var window = new MainForm(model);
             Ui.Place(window, 1, new Size(640, 480));
             var primary = Ui.Find<Button>(window, "ExtractTo");
             Assert.True(primary.Enabled);
             Assert.StartsWith("Open", primary.Text, StringComparison.Ordinal);
             window.OpenArchive(Samples.Zip(_root));
-            Assert.StartsWith("Extract", primary.Text, StringComparison.Ordinal);
+            Assert.Equal("Choose where to extract…", primary.Text);          // never mistaken for "Extract to “sample\”" beside it
+            Assert.StartsWith("Extract to “", Ui.Find<Button>(window, "ExtractNamed").Text, StringComparison.Ordinal);
             window.ShowFiles();
             var search = Ui.Find<TextBox>(window.FileList!, "Filter");
             Assert.Equal("Find files", search.AccessibleName);
@@ -63,7 +64,7 @@ public sealed class WorkflowTests : IDisposable
             for (var i = 0; i < 1200; i++) a.AddDirectory("dir" + i);
             var first = Zip("A", a);
             var second = Zip("B", new ZipBuilder().Add("notes.txt", [66]));
-            var prompt = new FakePrompt(true);
+            var prompt = new FakePrompt(ReplaceChoice.Replace);
             using var model = new MainViewModel(new FakePicker(Destination), prompt);
             using var window = new MainForm(model);
             Ui.Place(window, 1, new Size(640, 480));
@@ -82,7 +83,7 @@ public sealed class WorkflowTests : IDisposable
     {
         Sta.Run(() =>
         {
-            using var model = new MainViewModel(new FakePicker(Destination), new FakePrompt(false));
+            using var model = new MainViewModel(new FakePicker(Destination), new FakePrompt(ReplaceChoice.Cancel));
             using var window = new MainForm(model);
             Ui.Place(window, 1, new Size(640, 480));
             window.OpenArchive(Zip("A", new ZipBuilder().Add("notes.txt", [65])));
@@ -103,7 +104,7 @@ public sealed class WorkflowTests : IDisposable
     {
         Sta.Run(() =>
         {
-            using var model = new MainViewModel(new FakePicker(Destination), new FakePrompt(false));
+            using var model = new MainViewModel(new FakePicker(Destination), new FakePrompt(ReplaceChoice.Cancel));
             using var window = new MainForm(model);
             Ui.Place(window, 1, new Size(640, 480));
             window.OpenArchive(Samples.Zip(_root));
@@ -121,7 +122,7 @@ public sealed class WorkflowTests : IDisposable
     {
         Sta.Run(() =>
         {
-            using var model = new MainViewModel(new FakePicker(Destination), new FakePrompt(false));
+            using var model = new MainViewModel(new FakePicker(Destination), new FakePrompt(ReplaceChoice.Cancel));
             Assert.True(model.TryOpen(Samples.Zip(_root)));
             using var list = new FileListForm(model);
             Ui.Place(list, 1, new Size(760, 520));
@@ -138,7 +139,7 @@ public sealed class WorkflowTests : IDisposable
     [Fact]
     public void Drag_descriptors_offer_parent_folders_before_their_files_and_keep_entry_indexes()
     {
-        using var model = new MainViewModel(new FakePicker(null), new FakePrompt(false));
+        using var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel));
         Assert.True(model.TryOpen(Path.Combine(AppContext.BaseDirectory, "fixtures", "rar5-m5-solid.rar")));
         var items = model.PrepareDrag(null)!.Items.ToList();
         var parent = items.FindIndex(x => x.IsDirectory && x.RelativePath == "sub");
@@ -155,7 +156,7 @@ public sealed class WorkflowTests : IDisposable
     {
         var path = Path.Combine(_root, "bad-crc.rar");
         File.WriteAllBytes(path, new Rar5Builder().AddFile("notes.txt", [1, 2, 3], new FileOpts { CrcOverride = 0 }).Build());
-        using var model = new MainViewModel(new FakePicker(null), new FakePrompt(false));
+        using var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel));
         Assert.True(model.TryOpen(path));
         var item = Assert.Single(model.PrepareDrag(null)!.Items);
         Assert.Equal(3L, item.Size);
@@ -182,7 +183,7 @@ public sealed class WorkflowTests : IDisposable
     public void Decoder_block_boundaries_do_not_look_like_end_of_file_to_a_drag_consumer()
     {
         var bytes = TestData.Random(2 * 1024 * 1024, 23);
-        using var model = new MainViewModel(new FakePicker(null), new FakePrompt(false));
+        using var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel));
         Assert.True(model.TryOpen(Zip("large", new ZipBuilder().Add("payload.bin", bytes))));
         var item = Assert.Single(model.PrepareDrag(null)!.Items);
         using var stream = new StreamAdapter(model.OpenDragStream(item), item.Size);

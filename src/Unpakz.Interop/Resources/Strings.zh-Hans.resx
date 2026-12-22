@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (zh-Hans). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ErrorMissingVolume" xml:space="preserve">
+    <value>此分卷压缩包缺少第 {0} 部分。请将所有分卷（name.part1.rar、name.part2.rar……）放在同一文件夹中，然后打开第一个分卷。</value>
+  </data>
+  <data name="ErrorCancelled" xml:space="preserve">
+    <value>已取消解压。</value>
+  </data>
+  <data name="ErrorFileNotFound" xml:space="preserve">
+    <value>找不到文件：{0}</value>
+  </data>
+  <data name="ErrorFolderNotFound" xml:space="preserve">
+    <value>找不到文件夹：{0}</value>
+  </data>
+  <data name="ErrorAccessDenied" xml:space="preserve">
+    <value>访问被拒绝。请选择其他文件夹，或检查该文件夹的权限。</value>
+  </data>
+  <data name="ErrorDiskFull" xml:space="preserve">
+    <value>磁盘已满。请释放一些空间或选择其他驱动器。</value>
+  </data>
+  <data name="ErrorFileOperation" xml:space="preserve">
+    <value>文件操作失败：{0}</value>
+  </data>
+  <data name="ErrorUnexpected" xml:space="preserve">
+    <value>意外错误（{0}）：{1}</value>
+  </data>
+  <data name="ErrorCorrupt" xml:space="preserve">
+    <value>压缩包已损坏或不完整。（{0}）</value>
+  </data>
+  <data name="ErrorUnsupported" xml:space="preserve">
+    <value>此压缩包使用了尚不支持的功能。（{0}）</value>
+  </data>
+  <data name="ErrorLimitExceeded" xml:space="preserve">
+    <value>压缩包超出了安全限制。（{0}）</value>
+  </data>
+  <data name="ErrorUnsafePath" xml:space="preserve">
+    <value>压缩包中有文件会被写到所选文件夹之外或以不安全的方式写入，因此已被拒绝。未解压任何内容。（{0}）</value>
+  </data>
+  <data name="ErrorDestinationExists" xml:space="preserve">
+    <value>目标位置已包含同名文件。</value>
+  </data>
+  <data name="ErrorConflict" xml:space="preserve">
+    <value>文件或文件夹名称冲突。（{0}）</value>
+  </data>
+  <data name="ExtractedFiles_One" xml:space="preserve">
+    <value>已将 {0} 个文件解压到 {1}。</value>
+  </data>
+  <data name="ExtractedFiles_Other" xml:space="preserve">
+    <value>已将 {0} 个文件解压到 {1}。</value>
+  </data>
+  <data name="SkippedEntries_One" xml:space="preserve">
+    <value>已跳过 {0} 项（链接、特殊文件或已存在的文件）。</value>
+  </data>
+  <data name="SkippedEntries_Other" xml:space="preserve">
+    <value>已跳过 {0} 项（链接、特殊文件或已存在的文件）。</value>
+  </data>
+  <data name="NotAnArchive" xml:space="preserve">
+    <value>此文件不是受支持的压缩包。</value>
+  </data>
+  <data name="DragNoSize" xml:space="preserve">
+    <value>有文件未声明大小。请改用“选择解压位置…”。</value>
+  </data>
+  <data name="DragRefusedName" xml:space="preserve">
+    <value>压缩包中包含被拒绝的名称。</value>
+  </data>
+  <data name="DragUnsafeName" xml:space="preserve">
+    <value>某个条目名称未通过应用程序的检查。</value>
+  </data>
+  <data name="DragPathTooLong" xml:space="preserve">
+    <value>路径过长，无法拖出。请改用“选择解压位置…”。</value>
+  </data>
+  <data name="DragDuplicateName" xml:space="preserve">
+    <value>有两个条目同名。</value>
+  </data>
+  <data name="DescriptorPathTooLong" xml:space="preserve">
+    <value>路径过长，Windows 资源管理器无法处理。</value>
+  </data>
+</root>

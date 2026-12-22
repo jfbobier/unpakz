@@ -5,10 +5,14 @@ using System.Text;
 
 namespace Unpakz.Interop;
 
-/// <summary>Plain-language text for errors, safe to put on screen (no stack traces, no control characters, bounded length).</summary>
+/// <summary>
+/// Plain-language text for errors in the UI language, safe to put on screen (no stack traces, no control characters, bounded length). Details
+/// from the native library stay in English.
+/// </summary>
 public static class FriendlyErrors
 {
     private const int MaxDetail = 300;
+    private const int ErrorHandleDiskFull = 39, ErrorDiskFull = 112;
 
     public static string Describe(Exception error)
     {
@@ -16,18 +20,25 @@ public static class FriendlyErrors
         switch (error)
         {
             case UnpakzException { Status: UnpakzStatus.MissingVolume } m:
-                return "Part " + (m.Volume > 0 ? m.Volume.ToString(CultureInfo.InvariantCulture) : "?") + " of this multi-part archive is missing. " +
-                       "Keep all parts (name.part1.rar, name.part2.rar, ...) in the same folder and open the first one.";
+                return Strings.ErrorMissingVolume(m.Volume > 0 ? m.Volume.ToString(CultureInfo.InvariantCulture) : "?");
             case UnpakzException a: return ForArchive(a);
-            case OperationCanceledException: return "Extraction was cancelled.";
-            case FileNotFoundException f: return "File not found: " + Clean(f.FileName ?? f.Message);
-            case DirectoryNotFoundException d: return "Folder not found: " + Clean(d.Message);
-            case UnauthorizedAccessException: return "Access was denied. Choose another folder, or check the folder's permissions.";
-            case IOException io when io.Message.IndexOf("space", StringComparison.OrdinalIgnoreCase) >= 0:
-                return "The disk is full. Free some space or choose another drive.";
-            case IOException io: return "A file operation failed: " + Clean(io.Message);
-            default: return "Unexpected error (" + error.GetType().Name + "): " + Clean(error.Message);
+            case OperationCanceledException: return Strings.ErrorCancelled;
+            case FileNotFoundException f: return Strings.ErrorFileNotFound(Clean(f.FileName ?? f.Message));
+            case DirectoryNotFoundException d: return Strings.ErrorFolderNotFound(Clean(d.Message));
+            case UnauthorizedAccessException: return Strings.ErrorAccessDenied;
+            case IOException io when IsDiskFull(io): return Strings.ErrorDiskFull;
+            case IOException io: return Strings.ErrorFileOperation(Clean(io.Message));
+            default: return Strings.ErrorUnexpected(error.GetType().Name, Clean(error.Message));
         }
+    }
+
+    /// <summary>By the Win32 code, since Windows words the message in its own display language; the English wording is a fallback.</summary>
+    private static bool IsDiskFull(IOException io)
+    {
+        var code = io.HResult & 0xFFFF;
+        var win32 = (io.HResult & unchecked((int)0xFFFF0000)) == unchecked((int)0x80070000);
+        return (win32 && (code == ErrorDiskFull || code == ErrorHandleDiskFull))
+            || io.Message.IndexOf("not enough space", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     private static string ForArchive(UnpakzException a)
@@ -35,14 +46,13 @@ public static class FriendlyErrors
         var detail = Clean(a.Message);
         switch (a.Status)
         {
-            case UnpakzStatus.Corrupt: return "The archive is damaged or incomplete. (" + detail + ")";
-            case UnpakzStatus.Unsupported: return "This archive uses a feature that is not supported yet. (" + detail + ")";
-            case UnpakzStatus.LimitExceeded: return "The archive exceeds a safety limit. (" + detail + ")";
-            case UnpakzStatus.UnsafePath:
-                return "The archive contains a file that would be written outside the chosen folder or in an unsafe way, so it was refused. Nothing was extracted. (" + detail + ")";
-            case UnpakzStatus.DestinationExists: return "The destination already contains files with the same names.";
-            case UnpakzStatus.Conflict: return "The file or folder names conflict. (" + detail + ")";
-            case UnpakzStatus.Io: return "A file operation failed: " + detail;
+            case UnpakzStatus.Corrupt: return Strings.ErrorCorrupt(detail);
+            case UnpakzStatus.Unsupported: return Strings.ErrorUnsupported(detail);
+            case UnpakzStatus.LimitExceeded: return Strings.ErrorLimitExceeded(detail);
+            case UnpakzStatus.UnsafePath: return Strings.ErrorUnsafePath(detail);
+            case UnpakzStatus.DestinationExists: return Strings.ErrorDestinationExists;
+            case UnpakzStatus.Conflict: return Strings.ErrorConflict(detail);
+            case UnpakzStatus.Io: return Strings.ErrorFileOperation(detail);
             default: return detail;
         }
     }

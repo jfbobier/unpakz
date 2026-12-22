@@ -21,6 +21,9 @@
     <ProjectReference Include="..\..\src\Unpakz.Presentation\Unpakz.Presentation.csproj" />
     <!-- the CLI is net48 (cannot be referenced from net10); its logic is compiled into the tests directly -->
     <Compile Include="..\..\src\Unpakz.Cli\CliApp.cs" Link="Cli\CliApp.cs" />
+    <Compile Include="..\..\src\Unpakz.Cli\Strings.cs" Link="Cli\Strings.cs" />
+    <!-- the CLI's text and its translations, under the names Unpakz.Cli.Strings looks for (satellites for fr, es, de, pt and zh-Hans) -->
+    <EmbeddedResource Include="..\..\src\Unpakz.Cli\Resources\Strings*.resx" Link="Cli\Resources\%(Filename)%(Extension)" LogicalName="Unpakz.Cli.Resources.%(Filename).resources" />
     <Compile Include="..\Support\*.cs" Link="Support\%(Filename)%(Extension)" />
     <None Include="..\fixtures\**" Link="fixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

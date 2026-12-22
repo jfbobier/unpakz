@@ -28,7 +28,7 @@ public sealed class ArchiveIdentityTests : IDisposable
     {
         Sta.Run(() =>
         {
-            var prompt = new FakePrompt(false);
+            var prompt = new FakePrompt(ReplaceChoice.Cancel);
             using var model = new MainViewModel(new FakePicker(Destination), prompt);
             Assert.True(model.TryOpen(Zip("duplicates", new ZipBuilder().Add("A.txt", [1]).Add("a.txt", [2]))));
             Finish(model.ExtractAllAsync());
@@ -42,7 +42,7 @@ public sealed class ArchiveIdentityTests : IDisposable
     {
         Sta.Run(() =>
         {
-            using var model = new MainViewModel(new FakePicker(Destination), new FakePrompt(false));
+            using var model = new MainViewModel(new FakePicker(Destination), new FakePrompt(ReplaceChoice.Cancel));
             Assert.True(model.TryOpen(Zip("current", new ZipBuilder().Add("one.txt", [1]))));
             var list = new FileListViewModel(model);
             var row = list.IndexOfPath("one.txt");
@@ -58,7 +58,7 @@ public sealed class ArchiveIdentityTests : IDisposable
     [Fact]
     public void A_drag_stream_does_not_deliver_replacement_bytes_under_the_old_name()
     {
-        using var model = new MainViewModel(new FakePicker(Destination), new FakePrompt(false));
+        using var model = new MainViewModel(new FakePicker(Destination), new FakePrompt(ReplaceChoice.Cancel));
         Assert.True(model.TryOpen(Zip("current", new ZipBuilder().Add("one.txt", [1]))));
         var file = Assert.Single(model.PrepareDrag(null)!.Items);
         File.Move(model.ArchivePath!, Path.Combine(_root, "old.zip"));
@@ -72,7 +72,7 @@ public sealed class ArchiveIdentityTests : IDisposable
     public void Browsing_prevents_in_place_writes_and_closing_releases_the_source()
     {
         var path = Zip("read", new ZipBuilder().Add("one.txt", [1]));
-        using (var model = new MainViewModel(new FakePicker(null), new FakePrompt(false)))
+        using (var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel)))
         {
             Assert.True(model.TryOpen(path));
             Assert.Throws<IOException>(() => File.WriteAllBytes(path, [3]));
@@ -85,7 +85,7 @@ public sealed class ArchiveIdentityTests : IDisposable
     public void Multi_volume_sources_pin_every_part_including_middle_volumes()
     {
         var path = Samples.MultiVolume(_root);
-        using var model = new MainViewModel(new FakePicker(null), new FakePrompt(false));
+        using var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel));
         Assert.True(model.TryOpen(path));
         Assert.True(model.Source!.VolumePaths.Count >= 3);
         var middle = model.Source.VolumePaths[1];

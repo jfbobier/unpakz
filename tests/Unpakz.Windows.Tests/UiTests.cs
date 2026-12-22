@@ -39,7 +39,7 @@ public class UiTests
                 foreach (var scale in Scales)
                     foreach (var size in Sizes)
                     {
-                        using var model = new MainViewModel(new FakePicker(null), new FakePrompt(false));
+                        using var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel));
                         using var form = new MainForm(model);
                         Ui.Place(form, scale, size);                                  // show first: the window reacts to the model only once it exists
                         if (state == "broken") model.TryOpen(Samples.Broken(dir));
@@ -67,7 +67,7 @@ public class UiTests
             {
                 foreach (var scale in Scales)
                 {
-                    using var model = new MainViewModel(new FakePicker(null), new FakePrompt(false));
+                    using var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel));
                     model.TryOpen(kind == "zip" ? Samples.Zip(dir) : Samples.RealRar(dir));
                     using var list = new FileListForm(model);
                     Ui.Place(list, scale, new Size(760, 520));
@@ -95,7 +95,7 @@ public class UiTests
         {
             Sta.Run(() =>
             {
-                using var model = new MainViewModel(new FakePicker(null), new FakePrompt(false));
+                using var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel));
                 using var form = new MainForm(model);
                 Ui.Place(form, 1.0, new Size(640, 480));
                 model.TryOpen(Samples.Zip(dir));
@@ -118,7 +118,7 @@ public class UiTests
         {
             Sta.Run(() =>
             {
-                using var model = new MainViewModel(new FakePicker(Path.Combine(dir, "dest")), new FakePrompt(false));
+                using var model = new MainViewModel(new FakePicker(Path.Combine(dir, "dest")), new FakePrompt(ReplaceChoice.Cancel));
                 using var form = new MainForm(model);
                 Ui.Place(form, 1.0, new Size(640, 480));
                 model.TryOpen(Samples.Hostile(dir));
@@ -135,6 +135,119 @@ public class UiTests
     }
 
     [Fact]
+    public void The_file_list_header_shows_the_sort_order()
+    {
+        var dir = Samples.Dir();
+        try
+        {
+            Sta.Run(() =>
+            {
+                using var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel));
+                model.TryOpen(Samples.Zip(dir));
+                using var list = new FileListForm(model);
+                Ui.Place(list, 1.0, new Size(760, 520));
+                var view = Ui.Find<ListView>(list, "List");
+                Assert.Equal(SortOrder.Ascending, HeaderSortArrow.Read(view, 0));
+                list.SortByColumn(1);
+                Assert.Equal(SortOrder.Ascending, HeaderSortArrow.Read(view, 1));
+                Assert.Equal(SortOrder.None, HeaderSortArrow.Read(view, 0));
+                list.SortByColumn(1);
+                Assert.Equal(SortOrder.Descending, HeaderSortArrow.Read(view, 1));
+                list.ApplyLanguage();                                    // relabelling the columns keeps the arrow
+                Assert.Equal(SortOrder.Descending, HeaderSortArrow.Read(view, 1));
+                list.Close();
+            });
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public void A_right_click_on_the_file_list_offers_its_actions()
+    {
+        var dir = Samples.Dir();
+        try
+        {
+            Sta.Run(() =>
+            {
+                using var model = new MainViewModel(new FakePicker(Path.Combine(dir, "picked")), new FakePrompt(ReplaceChoice.Cancel));
+                model.TryOpen(Samples.Zip(dir));
+                using var list = new FileListForm(model);
+                Ui.Place(list, 1.0, new Size(760, 520));
+                var view = Ui.Find<ListView>(list, "List");
+                Assert.Same(list.ListMenu, view.ContextMenuStrip);
+                var extract = (ToolStripMenuItem)list.ListMenu.Items["MenuExtract"]!;
+                var selectAll = (ToolStripMenuItem)list.ListMenu.Items["MenuSelectAll"]!;
+                Assert.False(extract.Enabled);                           // nothing selected yet
+                Assert.Equal("Select all", selectAll.Text.Replace("&", string.Empty));
+                selectAll.PerformClick();
+                Assert.Equal(view.VirtualListSize, view.SelectedIndices.Count);
+                Assert.True(extract.Enabled);
+                Assert.Equal($"Extract {view.VirtualListSize} selected to…", extract.Text);
+                extract.PerformClick();
+                Sta.Pump(() => !model.IsBusy && model.LastStatus is not null);
+                Assert.Equal(RunStatus.Success, model.LastStatus);
+                Assert.True(File.Exists(Path.Combine(dir, "picked", "docs", "guide.txt")));
+                list.Close();
+            });
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public void The_search_box_filters_once_typing_pauses_or_on_enter()
+    {
+        var dir = Samples.Dir();
+        try
+        {
+            Sta.Run(() =>
+            {
+                using var model = new MainViewModel(new FakePicker(null), new FakePrompt(ReplaceChoice.Cancel));
+                model.TryOpen(Samples.Zip(dir));
+                using var list = new FileListForm(model);
+                Ui.Place(list, 1.0, new Size(760, 520));
+                var view = Ui.Find<ListView>(list, "List");
+                var search = Ui.Find<TextBox>(list, "Filter");
+                var all = view.VirtualListSize;
+                search.Text = "guide";
+                Assert.True(list.FilterPending);
+                Assert.Equal(all, view.VirtualListSize);                 // not on every keystroke
+                Sta.Pump(() => !list.FilterPending, FileListForm.FilterDelayMs * 20);
+                Assert.True(view.VirtualListSize < all);
+                Assert.True(view.VirtualListSize > 0);
+                search.Text = string.Empty;
+                list.ApplyFilter();                                      // what Enter does
+                Assert.False(list.FilterPending);
+                Assert.Equal(all, view.VirtualListSize);
+                list.Close();
+            });
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public void The_replace_question_offers_replace_skip_and_cancel_with_skip_as_the_default()
+    {
+        Sta.Run(() =>
+        {
+            foreach (var (button, expected) in new[] { ("Replace", ReplaceChoice.Replace), ("Skip", ReplaceChoice.Skip), ("Cancel", ReplaceChoice.Cancel) })
+            {
+                using var dialog = new ReplaceDialog(@"Some files already exist in C:\Users\someone\Downloads\sample\. Replace them, or skip them and extract the rest?");
+                dialog.StartPosition = FormStartPosition.Manual;
+                dialog.Location = new Point(-4000, -4000);
+                dialog.Show();
+                Sta.Settle();
+                Assert.Equal("&Replace", Ui.Find<Button>(dialog, "Replace").Text);
+                Assert.Equal("&Skip", Ui.Find<Button>(dialog, "Skip").Text);
+                Assert.Same(Ui.Find<Button>(dialog, "Skip"), dialog.AcceptButton);
+                Assert.Same(Ui.Find<Button>(dialog, "Cancel"), dialog.CancelButton);
+                Assert.Equal(ReplaceChoice.Cancel, dialog.Choice);       // closing the window is a cancel
+                Ui.Find<Button>(dialog, button).PerformClick();
+                Assert.Equal(expected, dialog.Choice);
+            }
+        });
+    }
+
+    [Fact]
     public void The_file_list_extracts_the_selection_and_sorts_by_column()
     {
         var dir = Samples.Dir();
@@ -142,7 +255,7 @@ public class UiTests
         {
             Sta.Run(() =>
             {
-                using var model = new MainViewModel(new FakePicker(Path.Combine(dir, "picked")), new FakePrompt(false));
+                using var model = new MainViewModel(new FakePicker(Path.Combine(dir, "picked")), new FakePrompt(ReplaceChoice.Cancel));
                 model.TryOpen(Samples.Zip(dir));
                 using var list = new FileListForm(model);
                 Ui.Place(list, 1.0, new Size(760, 520));

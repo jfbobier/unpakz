@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English, the neutral language. Every key here must exist in Strings.fr/es/de/pt/zh-Hans.resx (LocalizationTests). -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Help" xml:space="preserve">
+    <value>ZipCurrent {0} - stream ZIP, RAR and tar.gz archives
+
+Usage:
+  zipcurrent-cli l &lt;archive&gt;                      list contents
+  zipcurrent-cli t &lt;archive&gt;                      test: decode everything, check checksums, write nothing
+  zipcurrent-cli x &lt;archive&gt; [paths...] [options] extract (all, or only the given files/folders)
+
+Options for x:
+  -o &lt;folder&gt;     destination (default: a folder named after the archive, next to it)
+  --overwrite     replace existing files
+  --skip          keep existing files
+  --here          extract into the archive's own folder
+Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all parts must be in one folder.</value>
+    <comment>{0}: version. Keep commands and options (l, t, x, -o, --overwrite...) untranslated</comment>
+  </data>
+  <data name="MissingArchive" xml:space="preserve">
+    <value>Missing archive. Try: zipcurrent-cli --help</value>
+  </data>
+  <data name="UnknownCommand" xml:space="preserve">
+    <value>Unknown command '{0}'. Try: zipcurrent-cli --help</value>
+    <comment>{0}: what the user typed</comment>
+  </data>
+  <data name="NeedsFolder" xml:space="preserve">
+    <value>-o needs a folder.</value>
+  </data>
+  <data name="UnknownOption" xml:space="preserve">
+    <value>Unknown option '{0}'.</value>
+    <comment>{0}: what the user typed</comment>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Cancelled.</value>
+  </data>
+  <data name="ListHeader_One" xml:space="preserve">
+    <value>{1}, {0} file</value>
+    <comment>{0}: number of archive files (volumes), {1}: format such as ZIP</comment>
+  </data>
+  <data name="ListHeader_Other" xml:space="preserve">
+    <value>{1}, {0} files</value>
+    <comment>{0}: number of archive files (volumes), {1}: format such as ZIP</comment>
+  </data>
+  <data name="Tested_One" xml:space="preserve">
+    <value>{0} file OK, {1} failed.</value>
+    <comment>{0}: files that passed, {1}: files that failed</comment>
+  </data>
+  <data name="Tested_Other" xml:space="preserve">
+    <value>{0} files OK, {1} failed.</value>
+    <comment>{0}: files that passed, {1}: files that failed</comment>
+  </data>
+  <data name="NotInArchive" xml:space="preserve">
+    <value>Not in the archive: {0}</value>
+    <comment>{0}: path the user asked for</comment>
+  </data>
+  <data name="Extracted_One" xml:space="preserve">
+    <value>{0} file extracted to {1}</value>
+    <comment>{0}: count, {1}: destination folder</comment>
+  </data>
+  <data name="Extracted_Other" xml:space="preserve">
+    <value>{0} files extracted to {1}</value>
+    <comment>{0}: count, {1}: destination folder</comment>
+  </data>
+  <data name="Skipped_One" xml:space="preserve">
+    <value>{0} skipped (links, special files or files that already existed)</value>
+    <comment>{0}: count</comment>
+  </data>
+  <data name="Skipped_Other" xml:space="preserve">
+    <value>{0} skipped (links, special files or files that already existed)</value>
+    <comment>{0}: count</comment>
+  </data>
+</root>

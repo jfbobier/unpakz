@@ -23,11 +23,15 @@ The downloads are unsigned. Windows may display a SmartScreen warning. Compare `
 ## Extract or drag
 
 1. Drop an archive onto ZipCurrent or press **Ctrl+O**. Keep all parts of a multi-volume RAR set in one directory.
-2. Use **Extract to** to choose a destination. **Extract here** uses the archive's directory. The named folder button creates a folder next to the archive.
-3. Use **Show files** for a subset. **Ctrl+F** focuses search. Selecting a folder includes its contents. Sorting keeps the selection and changing the filter clears it.
+2. Use **Choose where to extract** to pick a destination. **Extract here** uses the archive's directory. **Extract to “name\”** creates a folder next to the archive. If files already exist, choose **Replace**, **Skip** (keep them and extract the rest) or **Cancel**.
+3. Use **Show files** for a subset. **Ctrl+F** focuses search; the list filters when you pause typing or press Enter. Selecting a folder includes its contents. Click a column header to sort (the arrow shows the order); sorting keeps the selection and changing the filter clears it. Right-click the list to extract the selection or select all.
 4. Drag the selected rows or the main window's drag area onto a folder in Explorer to stream the files there.
 
 ![Search and select entries](docs/img/list.png)
+
+## Languages
+
+ZipCurrent is available in English, French, Spanish, German, Portuguese and Simplified Chinese. It follows the Windows display language and falls back to English. To pick another language, click **Language** at the bottom of the main window; the choice applies at once and is kept for the next start. The command line follows the Windows display language.
 
 ## What streaming means
 
@@ -52,7 +56,7 @@ Run these examples from the folder containing `zipcurrent-cli.exe`. Setup leaves
 
 - Version 1.0 extracts archives only. It does not create archives or read encrypted archives, split ZIP, standalone gzip or every RAR variant. ZIP supports stored and Deflate entries. RAR 4 compatibility depends on libarchive.
 - For `.tar.gz`, use the Open dialog or drop the archive onto the app. Windows associates the final `.gz` extension, which also covers standalone gzip.
-- ZipCurrent checks paths, rejects conflicting names and skips links and special files. It requires verifiable RAR entries. Some legacy encodings, unsupported methods and uncertain file sizes require a different workflow. Use ordinary extraction when drag-out cannot advertise a length.
+- ZipCurrent checks paths and free space before writing, rejects conflicting names, never writes through a folder that is replaced by a link during extraction, and skips links and special files. It requires verifiable RAR entries. Some legacy encodings, unsupported methods and uncertain file sizes require a different workflow. Use ordinary extraction when drag-out cannot advertise a length.
 - See [verification and limits](docs/STATUS.md) for tested scenarios. No speed comparison with other archivers has been established.
 
 ## Build on Windows

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (zh-Hans). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Help" xml:space="preserve">
+    <value>ZipCurrent {0} - 流式解压 ZIP、RAR 和 tar.gz 压缩包
+
+用法：
+  zipcurrent-cli l &lt;压缩包&gt;                       列出内容
+  zipcurrent-cli t &lt;压缩包&gt;                       测试：解码全部内容并校验，不写入任何文件
+  zipcurrent-cli x &lt;压缩包&gt; [路径...] [选项]      解压（全部，或仅解压指定的文件/文件夹）
+
+x 的选项：
+  -o &lt;文件夹&gt;     目标位置（默认：压缩包旁边、以压缩包命名的文件夹）
+  --overwrite     替换已有文件
+  --skip          保留已有文件
+  --here          解压到压缩包所在的文件夹
+分卷 RAR：可指定任意一个分卷（name.part1.rar、name.part2.rar ...）；所有分卷必须位于同一文件夹中。</value>
+  </data>
+  <data name="MissingArchive" xml:space="preserve">
+    <value>缺少压缩包。请尝试：zipcurrent-cli --help</value>
+  </data>
+  <data name="UnknownCommand" xml:space="preserve">
+    <value>未知命令“{0}”。请尝试：zipcurrent-cli --help</value>
+  </data>
+  <data name="NeedsFolder" xml:space="preserve">
+    <value>-o 需要指定文件夹。</value>
+  </data>
+  <data name="UnknownOption" xml:space="preserve">
+    <value>未知选项“{0}”。</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>已取消。</value>
+  </data>
+  <data name="ListHeader_One" xml:space="preserve">
+    <value>{1}，{0} 个文件</value>
+  </data>
+  <data name="ListHeader_Other" xml:space="preserve">
+    <value>{1}，{0} 个文件</value>
+  </data>
+  <data name="Tested_One" xml:space="preserve">
+    <value>{0} 个文件正常，{1} 个失败。</value>
+  </data>
+  <data name="Tested_Other" xml:space="preserve">
+    <value>{0} 个文件正常，{1} 个失败。</value>
+  </data>
+  <data name="NotInArchive" xml:space="preserve">
+    <value>压缩包中没有：{0}</value>
+  </data>
+  <data name="Extracted_One" xml:space="preserve">
+    <value>已将 {0} 个文件解压到 {1}</value>
+  </data>
+  <data name="Extracted_Other" xml:space="preserve">
+    <value>已将 {0} 个文件解压到 {1}</value>
+  </data>
+  <data name="Skipped_One" xml:space="preserve">
+    <value>已跳过 {0} 项（链接、特殊文件或已存在的文件）</value>
+  </data>
+  <data name="Skipped_Other" xml:space="preserve">
+    <value>已跳过 {0} 项（链接、特殊文件或已存在的文件）</value>
+  </data>
+</root>

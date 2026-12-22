@@ -19,25 +19,29 @@ internal sealed class MainForm : Form
     private readonly Label _title = new() { AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI Semibold", 13F), Margin = new Padding(0, 0, 0, 2) };
     private readonly ToolTip _tips = new();
     private readonly Label _subtitle = new() { AutoSize = true, ForeColor = SystemColors.GrayText, Margin = new Padding(0, 0, 0, 0) };
-    private readonly Button _extractTo = new() { Text = "Extract to…", AutoSize = true, Dock = DockStyle.Fill, Font = new Font("Segoe UI Semibold", 10F), Padding = new Padding(12, 8, 12, 8) };
+    private readonly Button _extractTo = new() { AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 8) };
     private readonly Button _extractNamed = new() { AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(8, 6, 8, 6) };
-    private readonly Button _extractHere = new() { Text = "Extract here", AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(8, 6, 8, 6) };
-    private readonly Button _showFiles = new() { Text = "Show files…", AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(8, 6, 8, 6) };
+    private readonly Button _extractHere = new() { AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(8, 6, 8, 6) };
+    private readonly Button _showFiles = new() { AutoSize = true, Dock = DockStyle.Fill, Padding = new Padding(8, 6, 8, 6) };
     private readonly Panel _dragTile = new() { Dock = DockStyle.Fill, MinimumSize = new Size(0, 64), BorderStyle = BorderStyle.FixedSingle, Cursor = Cursors.Hand, Margin = new Padding(0, 10, 0, 10) };
-    private readonly Label _dragLabel = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Text = "Drag from here onto a folder\nto extract everything", ForeColor = SystemColors.GrayText };
+    private readonly Label _dragLabel = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = SystemColors.GrayText };
     private readonly ProgressBar _progress = new() { Dock = DockStyle.Fill, Minimum = 0, Maximum = 1000, Height = 14 };
     private readonly Label _status = new() { AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
-    private readonly Button _cancel = new() { Text = "Cancel", AutoSize = true, Visible = false };
-    private readonly Button _open = new() { Text = "Open another archive…", AutoSize = true };
-    private readonly LinkLabel _integration = new() { Text = "Open with / Default apps", AutoSize = true };
+    private readonly Button _cancel = new() { AutoSize = true, Visible = false };
+    private readonly Button _open = new() { AutoSize = true };
+    private readonly LinkLabel _integration = new() { AutoSize = true };
+    private readonly LinkLabel _language = new() { AutoSize = true };
+    private readonly ContextMenuStrip _languageMenu = new();
+    private readonly LanguageChoice _languages;
     private int _renderPending;
     private Point _dragStart;
     private FileListForm? _list;
 
-    public MainForm(MainViewModel model)
+    public MainForm(MainViewModel model, LanguageChoice? languages = null)
     {
         _model = model ?? throw new ArgumentNullException(nameof(model));
-        Text = "ZipCurrent";
+        _languages = languages ?? LanguageChoice.InMemory(System.Globalization.CultureInfo.CurrentUICulture);
+        Text = Strings.AppName;
         WindowStyle.Apply(this, _extractTo);
         _title.UseMnemonic = _subtitle.UseMnemonic = _status.UseMnemonic = _extractNamed.UseMnemonic = false;
         if (!SystemInformation.HighContrast)
@@ -50,13 +54,14 @@ internal sealed class MainForm : Form
             }
             _dragTile.BorderStyle = BorderStyle.None;
             _dragTile.BackColor = Color.FromArgb(235, 245, 255);
-            _integration.LinkColor = Color.FromArgb(15, 83, 173);
+            _integration.LinkColor = _language.LinkColor = Color.FromArgb(15, 83, 173);
             _subtitle.ForeColor = Color.FromArgb(71, 91, 115);
         }
         Name = "MainForm";
         _title.Name = "Title"; _subtitle.Name = "Subtitle"; _extractTo.Name = "ExtractTo"; _extractNamed.Name = "ExtractNamed";
         _extractHere.Name = "ExtractHere"; _showFiles.Name = "ShowFiles"; _dragTile.Name = "DragTile"; _dragLabel.Name = "DragLabel";
         _progress.Name = "Progress"; _status.Name = "Status"; _cancel.Name = "Cancel"; _open.Name = "Open"; _integration.Name = "Integration";
+        _language.Name = "Language"; _languageMenu.Name = "LanguageMenu";
         MinimumSize = new Size(520, 440);
         ClientSize = new Size(560, 460);
         StartPosition = FormStartPosition.CenterScreen;
@@ -98,8 +103,8 @@ internal sealed class MainForm : Form
         statusRow.Controls.AddRange([_status, _cancel]);
         statusRow.SizeChanged += (_, _) => _status.MaximumSize = new Size(Math.Max(120, statusRow.ClientSize.Width - _cancel.Width - 24), 0);
         var footer = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0, 10, 0, 0) };
-        footer.Controls.AddRange([_open, _integration]);
-        _integration.Margin = new Padding(14, 7, 0, 0);
+        footer.Controls.AddRange([_open, _integration, _language]);
+        _integration.Margin = _language.Margin = new Padding(14, 7, 0, 0);
 
         root.Controls.Add(header, 0, 0);
         root.Controls.Add(_extractTo, 0, 1);
@@ -121,6 +126,7 @@ internal sealed class MainForm : Form
         _cancel.Click += (_, _) => _model.Cancel();
         _open.Click += (_, _) => PickArchive();
         _integration.LinkClicked += (_, _) => RegisterShell();
+        _language.LinkClicked += (_, _) => ShowLanguageMenu();
 
         foreach (var c in new Control[] { _dragTile, _dragLabel })
         {
@@ -140,16 +146,77 @@ internal sealed class MainForm : Form
         };
 
         _model.Changed += QueueRender;
+        ApplyLanguage();
+    }
+
+    /// <summary>Writes every text of this window, the file list and the view-model in the current UI language.</summary>
+    internal void ApplyLanguage()
+    {
+        _extractHere.Text = Strings.MainExtractHere;
+        _showFiles.Text = Strings.MainShowFiles;
+        _cancel.Text = Strings.MainCancel;
+        _open.Text = Strings.MainOpenAnother;
+        _integration.Text = Strings.MainIntegration;
+        _language.Text = Strings.LanguageLink(_languages.Current.NativeName);
+        _model.Relocalize();
+        _list?.ApplyLanguage();
         ApplyFonts();
         FitTitleHeight();
         Render();
     }
 
-    /// <summary>Explicit fonts are derived from the window font, so they follow system text scaling like everything else.</summary>
+    /// <summary>Changes the UI language (null: follow Windows), saves the choice and relabels the open windows.</summary>
+    internal void ChooseLanguage(Unpakz.Interop.UiLanguage? language)
+    {
+        _languages.Choose(language);
+        ApplyLanguage();
+    }
+
+    private void ShowLanguageMenu() => LanguageMenu().Show(_language, new Point(0, _language.Height));
+
+    /// <summary>"Same as Windows (…)", then every language in its own name; the saved choice is checked.</summary>
+    internal ContextMenuStrip LanguageMenu()
+    {
+        foreach (var old in _languageMenu.Items.Cast<ToolStripItem>().ToList()) old.Dispose();
+        _languageMenu.Items.Clear();
+        var windows = new ToolStripMenuItem(Strings.LanguageSystem(_languages.Windows.NativeName)) { Checked = _languages.Saved is null };
+        windows.Click += (_, _) => ChooseLanguage(null);
+        _languageMenu.Items.Add(windows);
+        _languageMenu.Items.Add(new ToolStripSeparator());
+        foreach (var language in Unpakz.Interop.Languages.Supported)
+        {
+            var item = new ToolStripMenuItem(language.NativeName) { Checked = ReferenceEquals(_languages.Saved, language) };
+            item.Click += (_, _) => ChooseLanguage(language);
+            _languageMenu.Items.Add(item);
+        }
+
+        return _languageMenu;
+    }
+
+    /// <summary>
+    /// Explicit fonts are derived from the window font, so they follow system text scaling like everything else. Chinese headings use the
+    /// Windows Chinese UI font, which has the glyphs and a real bold.
+    /// </summary>
     private void ApplyFonts()
     {
-        _title.Font = new Font("Segoe UI Semibold", Font.Size * 13F / 9F);
-        _extractTo.Font = new Font("Segoe UI Semibold", Font.Size * 10F / 9F);
+        var chinese = _languages.Current.Name == "zh-Hans";
+        Replace(_title, HeadingFont(Font.Size * 13F / 9F, chinese));
+        Replace(_extractTo, HeadingFont(Font.Size * 10F / 9F, chinese));
+    }
+
+    private static Font HeadingFont(float size, bool chinese) =>
+        chinese ? new Font("Microsoft YaHei UI", size, FontStyle.Bold) : new Font("Segoe UI Semibold", size);
+
+    /// <summary>
+    /// Gives <paramref name="control"/> <paramref name="font"/> and disposes whichever font it no longer uses. Control.Font keeps its current
+    /// object when handed an equal font: then the new one is the spare, and the old one must stay alive.
+    /// </summary>
+    private static void Replace(Control control, Font font)
+    {
+        var old = control.Font;
+        control.Font = font;
+        var spare = ReferenceEquals(control.Font, font) ? old : font;
+        if (!ReferenceEquals(spare, control.Font) && !ReferenceEquals(spare, control.Parent?.Font)) spare.Dispose();
     }
 
     private void FitTitleHeight() => _title.Height = TextRenderer.MeasureText("Ag", _title.Font).Height + 6;
@@ -167,7 +234,9 @@ internal sealed class MainForm : Form
     private void PickArchive()
     {
         if (_model.IsBusy) return;
-        using var dialog = new OpenFileDialog { Title = "Open archive", Filter = "Archives (*.zip;*.rar;*.tar.gz;*.tgz)|*.zip;*.rar;*.tar.gz;*.tgz|All files (*.*)|*.*" };
+        const string archives = "*.zip;*.rar;*.tar.gz;*.tgz";
+        var filter = $"{Strings.OpenDialogArchives} ({archives})|{archives}|{Strings.OpenDialogAllFiles} (*.*)|*.*";
+        using var dialog = new OpenFileDialog { Title = Strings.OpenDialogTitle, Filter = filter };
         if (dialog.ShowDialog(this) == DialogResult.OK) OpenArchive(dialog.FileName);
     }
 
@@ -191,7 +260,7 @@ internal sealed class MainForm : Form
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException or System.ComponentModel.Win32Exception)
         {
-            MessageBox.Show(ex.Message, "ZipCurrent", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(ex.Message, Strings.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -232,6 +301,7 @@ internal sealed class MainForm : Form
         {
             _model.Changed -= QueueRender;
             _tips.Dispose();
+            _languageMenu.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -240,18 +310,18 @@ internal sealed class MainForm : Form
     {
         var open = _model.IsOpen;
         var idle = open && !_model.IsBusy;
-        _title.Text = open ? Path.GetFileName(_model.ArchivePath) : "Open an archive";
-        _subtitle.Text = open ? _model.Details : "ZIP, RAR, TAR.GZ and TGZ";
-        _extractTo.Text = open ? "Extract to…" : "Open archive…";
+        _title.Text = open ? Path.GetFileName(_model.ArchivePath) : Strings.MainTitleEmpty;
+        _subtitle.Text = open ? _model.Details : Strings.MainSubtitleEmpty;
+        _extractTo.Text = open ? Strings.MainExtractTo : Strings.MainOpenArchive;
         _extractTo.Enabled = !_model.IsBusy;
         _extractHere.Visible = _extractNamed.Visible = _showFiles.Visible = _open.Visible = open;
-        _dragLabel.Text = open ? "Drag from here to a folder\nto extract all files" : "Drop an archive here";
+        _dragLabel.Text = open ? Strings.MainDragAll : Strings.MainDropHere;
         _dragTile.Cursor = idle ? Cursors.Hand : Cursors.Default;
         _extractHere.Enabled = idle;
         _showFiles.Enabled = open;
         _extractNamed.Enabled = idle;
         var folder = open ? Path.GetFileName(DestinationNaming.FolderNextTo(_model.ArchivePath!)) : string.Empty;
-        _extractNamed.Text = open ? $"Extract to “{Shorten(folder, 18)}\\”" : "Extract to folder";
+        _extractNamed.Text = open ? Strings.MainExtractNamed(Shorten(folder, 18)) : string.Empty;
         _tips.SetToolTip(_extractNamed, open ? DestinationNaming.FolderNextTo(_model.ArchivePath!) : string.Empty);
         _tips.SetToolTip(_title, open ? _model.ArchivePath ?? string.Empty : string.Empty);
         _dragTile.Enabled = !_model.IsBusy;

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (es). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ErrorMissingVolume" xml:space="preserve">
+    <value>Falta la parte {0} de este archivo comprimido de varias partes. Guarde todas las partes (nombre.part1.rar, nombre.part2.rar…) en la misma carpeta y abra la primera.</value>
+  </data>
+  <data name="ErrorCancelled" xml:space="preserve">
+    <value>Se canceló la extracción.</value>
+  </data>
+  <data name="ErrorFileNotFound" xml:space="preserve">
+    <value>No se encontró el archivo: {0}</value>
+  </data>
+  <data name="ErrorFolderNotFound" xml:space="preserve">
+    <value>No se encontró la carpeta: {0}</value>
+  </data>
+  <data name="ErrorAccessDenied" xml:space="preserve">
+    <value>Se denegó el acceso. Elija otra carpeta o compruebe los permisos de la carpeta.</value>
+  </data>
+  <data name="ErrorDiskFull" xml:space="preserve">
+    <value>El disco está lleno. Libere espacio o elija otra unidad.</value>
+  </data>
+  <data name="ErrorFileOperation" xml:space="preserve">
+    <value>Error en una operación de archivo: {0}</value>
+  </data>
+  <data name="ErrorUnexpected" xml:space="preserve">
+    <value>Error inesperado ({0}): {1}</value>
+  </data>
+  <data name="ErrorCorrupt" xml:space="preserve">
+    <value>El archivo comprimido está dañado o incompleto. ({0})</value>
+  </data>
+  <data name="ErrorUnsupported" xml:space="preserve">
+    <value>Este archivo comprimido usa una función que aún no es compatible. ({0})</value>
+  </data>
+  <data name="ErrorLimitExceeded" xml:space="preserve">
+    <value>El archivo comprimido supera un límite de seguridad. ({0})</value>
+  </data>
+  <data name="ErrorUnsafePath" xml:space="preserve">
+    <value>El archivo comprimido contiene un archivo que se escribiría fuera de la carpeta elegida o de forma no segura, por lo que se rechazó. No se extrajo nada. ({0})</value>
+  </data>
+  <data name="ErrorDestinationExists" xml:space="preserve">
+    <value>El destino ya contiene archivos con los mismos nombres.</value>
+  </data>
+  <data name="ErrorConflict" xml:space="preserve">
+    <value>Hay un conflicto entre nombres de archivos o carpetas. ({0})</value>
+  </data>
+  <data name="ExtractedFiles_One" xml:space="preserve">
+    <value>{0} archivo extraído en {1}.</value>
+  </data>
+  <data name="ExtractedFiles_Other" xml:space="preserve">
+    <value>{0} archivos extraídos en {1}.</value>
+  </data>
+  <data name="SkippedEntries_One" xml:space="preserve">
+    <value>{0} elemento omitido (vínculos, archivos especiales o archivos que ya existían).</value>
+  </data>
+  <data name="SkippedEntries_Other" xml:space="preserve">
+    <value>{0} elementos omitidos (vínculos, archivos especiales o archivos que ya existían).</value>
+  </data>
+  <data name="NotAnArchive" xml:space="preserve">
+    <value>Este archivo no es un archivo comprimido compatible.</value>
+  </data>
+  <data name="DragNoSize" xml:space="preserve">
+    <value>Un archivo no tiene un tamaño declarado. Use «Elegir dónde extraer…» en su lugar.</value>
+  </data>
+  <data name="DragRefusedName" xml:space="preserve">
+    <value>El archivo comprimido contiene un nombre que se rechazó.</value>
+  </data>
+  <data name="DragUnsafeName" xml:space="preserve">
+    <value>Un nombre de elemento no superó la comprobación de la aplicación.</value>
+  </data>
+  <data name="DragPathTooLong" xml:space="preserve">
+    <value>Una ruta es demasiado larga para arrastrarla. Use «Elegir dónde extraer…» en su lugar.</value>
+  </data>
+  <data name="DragDuplicateName" xml:space="preserve">
+    <value>Dos elementos tienen el mismo nombre.</value>
+  </data>
+  <data name="DescriptorPathTooLong" xml:space="preserve">
+    <value>Una ruta es demasiado larga para el Explorador de Windows.</value>
+  </data>
+</root>

@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English, the neutral language. Every key here must exist in Strings.fr/es/de/pt/zh-Hans.resx (LocalizationTests). -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MainExtractTo" xml:space="preserve">
+    <value>Choose where to extract…</value>
+    <comment>Main button: opens a folder picker. Must not read like MainExtractNamed. Quoted by DragNoSize and DragPathTooLong</comment>
+  </data>
+  <data name="MainOpenArchive" xml:space="preserve">
+    <value>Open archive…</value>
+    <comment>Main button before an archive is open</comment>
+  </data>
+  <data name="MainExtractHere" xml:space="preserve">
+    <value>Extract here</value>
+  </data>
+  <data name="MainExtractNamed" xml:space="preserve">
+    <value>Extract to “{0}\”</value>
+    <comment>{0}: folder name next to the archive; the backslash marks it as a folder</comment>
+  </data>
+  <data name="MainShowFiles" xml:space="preserve">
+    <value>Show files…</value>
+  </data>
+  <data name="MainCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ReplaceButton" xml:space="preserve">
+    <value>&amp;Replace</value>
+    <comment>Answer to ConfirmReplace: overwrite the existing files</comment>
+  </data>
+  <data name="SkipButton" xml:space="preserve">
+    <value>&amp;Skip</value>
+    <comment>Answer to ConfirmReplace: keep the existing files, extract the others</comment>
+  </data>
+  <data name="MainOpenAnother" xml:space="preserve">
+    <value>Open another archive…</value>
+  </data>
+  <data name="MainIntegration" xml:space="preserve">
+    <value>Open with / Default apps</value>
+    <comment>Link that registers the app with Windows</comment>
+  </data>
+  <data name="MainTitleEmpty" xml:space="preserve">
+    <value>Open an archive</value>
+  </data>
+  <data name="MainSubtitleEmpty" xml:space="preserve">
+    <value>ZIP, RAR, TAR.GZ and TGZ</value>
+  </data>
+  <data name="MainDragAll" xml:space="preserve">
+    <value>Drag from here to a folder
+to extract all files</value>
+    <comment>Two lines</comment>
+  </data>
+  <data name="MainDropHere" xml:space="preserve">
+    <value>Drop an archive here</value>
+  </data>
+  <data name="OpenDialogTitle" xml:space="preserve">
+    <value>Open archive</value>
+  </data>
+  <data name="OpenDialogArchives" xml:space="preserve">
+    <value>Archives</value>
+    <comment>File type filter of the Open dialog</comment>
+  </data>
+  <data name="OpenDialogAllFiles" xml:space="preserve">
+    <value>All files</value>
+    <comment>File type filter of the Open dialog</comment>
+  </data>
+  <data name="ListTitle" xml:space="preserve">
+    <value>Files – {0}</value>
+    <comment>{0}: archive file name</comment>
+  </data>
+  <data name="ListFind" xml:space="preserve">
+    <value>&amp;Find files</value>
+    <comment>&amp; marks the access key (Alt+letter)</comment>
+  </data>
+  <data name="ListFindAccessible" xml:space="preserve">
+    <value>Find files</value>
+    <comment>Screen reader name of the search box</comment>
+  </data>
+  <data name="ListSelectAll" xml:space="preserve">
+    <value>Select &amp;all</value>
+    <comment>Context menu of the file list</comment>
+  </data>
+  <data name="ListExtractSelected" xml:space="preserve">
+    <value>Extract selected to…</value>
+  </data>
+  <data name="ListExtractCount" xml:space="preserve">
+    <value>Extract {0} selected to…</value>
+    <comment>{0}: number of selected rows, always 2 or more</comment>
+  </data>
+  <data name="ListColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ListColumnSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="ListColumnModified" xml:space="preserve">
+    <value>Modified</value>
+  </data>
+  <data name="ListColumnType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="ListSelected_One" xml:space="preserve">
+    <value>{0} of {1} selected</value>
+    <comment>{0}: selected rows, {1}: all rows</comment>
+  </data>
+  <data name="ListSelected_Other" xml:space="preserve">
+    <value>{0} of {1} selected</value>
+    <comment>{0}: selected rows, {1}: all rows</comment>
+  </data>
+  <data name="ListItems_One" xml:space="preserve">
+    <value>{0} item</value>
+    <comment>{0}: count</comment>
+  </data>
+  <data name="ListItems_Other" xml:space="preserve">
+    <value>{0} items</value>
+    <comment>{0}: count</comment>
+  </data>
+  <data name="RegisterDone" xml:space="preserve">
+    <value>ZipCurrent now appears in “Open with” and in Settings &gt; Default apps for .zip, .rar and .tgz.</value>
+  </data>
+  <data name="UnregisterDone" xml:space="preserve">
+    <value>The per-user registration was removed. Setup manages all-user associations.</value>
+  </data>
+  <data name="LanguageLink" xml:space="preserve">
+    <value>Language: {0}</value>
+    <comment>{0}: name of the current language, in that language</comment>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>Same as Windows ({0})</value>
+    <comment>Menu item; {0}: the Windows display language, in that language</comment>
+  </data>
+</root>

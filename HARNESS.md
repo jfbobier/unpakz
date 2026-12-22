@@ -26,7 +26,7 @@ The setup test recompiles the same installer with a temporary destination and pr
 
 ## Additional checks on Linux or Arch WSL
 
-These checks supplement the native Windows build. Use a Linux checkout with the .NET SDK, CMake, Make, a C++ compiler with sanitizer support and Python 3.
+These checks supplement the native Windows build. Use a Linux checkout with the .NET SDK, ICU (libicu, for the localization tests), CMake, Make, a C++ compiler with sanitizer support and Python 3.
 
 ```sh
 ./harness.sh fast

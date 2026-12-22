@@ -11,15 +11,25 @@ public enum ListColumn { Name, Size, Modified, Type }
 /// <summary>One row of the file list. Folders that exist only implicitly (no entry of their own) get a row too, with EntryIndex -1.</summary>
 public sealed class ListRow
 {
-    public ListRow(string path, string name, string type, bool isFolder, int entryIndex, long size, DateTime? modified)
+    public ListRow(string path, string name, EntryKind kind, int entryIndex, long size, DateTime? modified)
     {
-        Path = path; Name = name; Type = type; IsFolder = isFolder; EntryIndex = entryIndex; Size = size; Modified = modified;
+        Path = path; Name = name; Kind = kind; EntryIndex = entryIndex; Size = size; Modified = modified;
     }
 
     public string Path { get; }
     public string Name { get; }
-    public string Type { get; }
-    public bool IsFolder { get; }
+    public EntryKind Kind { get; }
+
+    /// <summary>The kind in the current UI language ("Folder", "Dossier"...).</summary>
+    public string Type => Kind switch
+    {
+        EntryKind.Directory => Strings.KindFolder,
+        EntryKind.Symlink or EntryKind.Hardlink => Strings.KindLink,
+        EntryKind.Special => Strings.KindSpecial,
+        _ => Strings.KindFile,
+    };
+
+    public bool IsFolder => Kind == EntryKind.Directory;
     public int EntryIndex { get; }
     public long Size { get; }
     public DateTime? Modified { get; }
@@ -129,26 +139,18 @@ public sealed class FileListViewModel
             var path = EntrySelection.Normalize(e.Name);
             if (path.Length == 0) continue;
             var isFolder = e.Kind == EntryKind.Directory;
-            rows.Add(new ListRow(path, path.Substring(path.LastIndexOf('/') + 1), TypeOf(e.Kind), isFolder, (int)e.Index, isFolder ? 0 : (long)Math.Min(e.Size, long.MaxValue), e.LastWriteUtc?.ToLocalTime()));
+            rows.Add(new ListRow(path, path.Substring(path.LastIndexOf('/') + 1), e.Kind, (int)e.Index, isFolder ? 0 : (long)Math.Min(e.Size, long.MaxValue), e.LastWriteUtc?.ToLocalTime()));
 
             for (var slash = path.IndexOf('/'); slash >= 0; slash = path.IndexOf('/', slash + 1))
             {
                 var folder = path.Substring(0, slash);
                 if (!explicitFolders.Contains(folder) && implied.Add(folder))
-                    rows.Add(new ListRow(folder, folder.Substring(folder.LastIndexOf('/') + 1), "Folder", true, -1, 0, null));
+                    rows.Add(new ListRow(folder, folder.Substring(folder.LastIndexOf('/') + 1), EntryKind.Directory, -1, 0, null));
             }
         }
 
         return rows;
     }
-
-    private static string TypeOf(EntryKind kind) => kind switch
-    {
-        EntryKind.Directory => "Folder",
-        EntryKind.Symlink => "Link",
-        EntryKind.Special => "Special",
-        _ => "File",
-    };
 
     private void Rebuild()
     {
@@ -160,7 +162,7 @@ public sealed class FileListViewModel
         {
             ListColumn.Size => (a, b) => a.Size.CompareTo(b.Size),
             ListColumn.Modified => (a, b) => Nullable.Compare(a.Modified, b.Modified),
-            ListColumn.Type => (a, b) => string.Compare(a.Type, b.Type, StringComparison.Ordinal),
+            ListColumn.Type => (a, b) => string.Compare(a.Type, b.Type, StringComparison.OrdinalIgnoreCase),
             _ => byPath,
         };
 

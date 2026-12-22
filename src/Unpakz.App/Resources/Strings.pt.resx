@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (pt). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MainExtractTo" xml:space="preserve">
+    <value>Escolher onde extrair…</value>
+  </data>
+  <data name="MainOpenArchive" xml:space="preserve">
+    <value>Abrir arquivo compactado…</value>
+  </data>
+  <data name="MainExtractHere" xml:space="preserve">
+    <value>Extrair aqui</value>
+  </data>
+  <data name="MainExtractNamed" xml:space="preserve">
+    <value>Extrair para “{0}\”</value>
+  </data>
+  <data name="MainShowFiles" xml:space="preserve">
+    <value>Mostrar arquivos…</value>
+  </data>
+  <data name="MainCancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="ReplaceButton" xml:space="preserve">
+    <value>&amp;Substituir</value>
+  </data>
+  <data name="SkipButton" xml:space="preserve">
+    <value>&amp;Ignorar</value>
+  </data>
+  <data name="MainOpenAnother" xml:space="preserve">
+    <value>Abrir outro arquivo compactado…</value>
+  </data>
+  <data name="MainIntegration" xml:space="preserve">
+    <value>Abrir com / Aplicativos padrão</value>
+  </data>
+  <data name="MainTitleEmpty" xml:space="preserve">
+    <value>Abra um arquivo compactado</value>
+  </data>
+  <data name="MainSubtitleEmpty" xml:space="preserve">
+    <value>ZIP, RAR, TAR.GZ e TGZ</value>
+  </data>
+  <data name="MainDragAll" xml:space="preserve">
+    <value>Arraste daqui para uma pasta
+para extrair todos os arquivos</value>
+  </data>
+  <data name="MainDropHere" xml:space="preserve">
+    <value>Solte um arquivo compactado aqui</value>
+  </data>
+  <data name="OpenDialogTitle" xml:space="preserve">
+    <value>Abrir arquivo compactado</value>
+  </data>
+  <data name="OpenDialogArchives" xml:space="preserve">
+    <value>Arquivos compactados</value>
+  </data>
+  <data name="OpenDialogAllFiles" xml:space="preserve">
+    <value>Todos os arquivos</value>
+  </data>
+  <data name="ListTitle" xml:space="preserve">
+    <value>Arquivos – {0}</value>
+  </data>
+  <data name="ListFind" xml:space="preserve">
+    <value>&amp;Localizar arquivos</value>
+  </data>
+  <data name="ListFindAccessible" xml:space="preserve">
+    <value>Localizar arquivos</value>
+  </data>
+  <data name="ListSelectAll" xml:space="preserve">
+    <value>Selecionar &amp;tudo</value>
+  </data>
+  <data name="ListExtractSelected" xml:space="preserve">
+    <value>Extrair seleção para…</value>
+  </data>
+  <data name="ListExtractCount" xml:space="preserve">
+    <value>Extrair {0} itens para…</value>
+  </data>
+  <data name="ListColumnName" xml:space="preserve">
+    <value>Nome</value>
+  </data>
+  <data name="ListColumnSize" xml:space="preserve">
+    <value>Tamanho</value>
+  </data>
+  <data name="ListColumnModified" xml:space="preserve">
+    <value>Modificado em</value>
+  </data>
+  <data name="ListColumnType" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="ListSelected_One" xml:space="preserve">
+    <value>{0} de {1} selecionado</value>
+  </data>
+  <data name="ListSelected_Other" xml:space="preserve">
+    <value>{0} de {1} selecionados</value>
+  </data>
+  <data name="ListItems_One" xml:space="preserve">
+    <value>{0} item</value>
+  </data>
+  <data name="ListItems_Other" xml:space="preserve">
+    <value>{0} itens</value>
+  </data>
+  <data name="RegisterDone" xml:space="preserve">
+    <value>O ZipCurrent agora aparece em “Abrir com” e em Configurações &gt; Aplicativos padrão para .zip, .rar e .tgz.</value>
+  </data>
+  <data name="UnregisterDone" xml:space="preserve">
+    <value>O registro para este usuário foi removido. O instalador gerencia as associações para todos os usuários.</value>
+  </data>
+  <data name="LanguageLink" xml:space="preserve">
+    <value>Idioma: {0}</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>Igual ao Windows ({0})</value>
+  </data>
+</root>

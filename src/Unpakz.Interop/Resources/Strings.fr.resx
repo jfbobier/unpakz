@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (fr). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ErrorMissingVolume" xml:space="preserve">
+    <value>La partie {0} de cette archive en plusieurs parties est manquante. Placez toutes les parties (nom.part1.rar, nom.part2.rar…) dans le même dossier et ouvrez la première.</value>
+  </data>
+  <data name="ErrorCancelled" xml:space="preserve">
+    <value>L’extraction a été annulée.</value>
+  </data>
+  <data name="ErrorFileNotFound" xml:space="preserve">
+    <value>Fichier introuvable : {0}</value>
+  </data>
+  <data name="ErrorFolderNotFound" xml:space="preserve">
+    <value>Dossier introuvable : {0}</value>
+  </data>
+  <data name="ErrorAccessDenied" xml:space="preserve">
+    <value>L’accès a été refusé. Choisissez un autre dossier ou vérifiez les autorisations du dossier.</value>
+  </data>
+  <data name="ErrorDiskFull" xml:space="preserve">
+    <value>Le disque est plein. Libérez de l’espace ou choisissez un autre lecteur.</value>
+  </data>
+  <data name="ErrorFileOperation" xml:space="preserve">
+    <value>Une opération sur un fichier a échoué : {0}</value>
+  </data>
+  <data name="ErrorUnexpected" xml:space="preserve">
+    <value>Erreur inattendue ({0}) : {1}</value>
+  </data>
+  <data name="ErrorCorrupt" xml:space="preserve">
+    <value>L’archive est endommagée ou incomplète. ({0})</value>
+  </data>
+  <data name="ErrorUnsupported" xml:space="preserve">
+    <value>Cette archive utilise une fonctionnalité qui n’est pas encore prise en charge. ({0})</value>
+  </data>
+  <data name="ErrorLimitExceeded" xml:space="preserve">
+    <value>L’archive dépasse une limite de sécurité. ({0})</value>
+  </data>
+  <data name="ErrorUnsafePath" xml:space="preserve">
+    <value>L’archive contient un fichier qui serait écrit hors du dossier choisi ou de manière non sûre ; il a donc été refusé. Rien n’a été extrait. ({0})</value>
+  </data>
+  <data name="ErrorDestinationExists" xml:space="preserve">
+    <value>La destination contient déjà des fichiers portant les mêmes noms.</value>
+  </data>
+  <data name="ErrorConflict" xml:space="preserve">
+    <value>Des noms de fichiers ou de dossiers sont en conflit. ({0})</value>
+  </data>
+  <data name="ExtractedFiles_One" xml:space="preserve">
+    <value>{0} fichier extrait dans {1}.</value>
+  </data>
+  <data name="ExtractedFiles_Other" xml:space="preserve">
+    <value>{0} fichiers extraits dans {1}.</value>
+  </data>
+  <data name="SkippedEntries_One" xml:space="preserve">
+    <value>{0} élément ignoré (liens, fichiers spéciaux ou fichiers déjà présents).</value>
+  </data>
+  <data name="SkippedEntries_Other" xml:space="preserve">
+    <value>{0} éléments ignorés (liens, fichiers spéciaux ou fichiers déjà présents).</value>
+  </data>
+  <data name="NotAnArchive" xml:space="preserve">
+    <value>Ce fichier n’est pas une archive prise en charge.</value>
+  </data>
+  <data name="DragNoSize" xml:space="preserve">
+    <value>Un fichier n’a pas de taille déclarée. Utilisez plutôt « Choisir où extraire… ».</value>
+  </data>
+  <data name="DragRefusedName" xml:space="preserve">
+    <value>L’archive contient un nom qui a été refusé.</value>
+  </data>
+  <data name="DragUnsafeName" xml:space="preserve">
+    <value>Un nom d’élément n’a pas passé la vérification de l’application.</value>
+  </data>
+  <data name="DragPathTooLong" xml:space="preserve">
+    <value>Un chemin est trop long pour être glissé. Utilisez plutôt « Choisir où extraire… ».</value>
+  </data>
+  <data name="DragDuplicateName" xml:space="preserve">
+    <value>Deux éléments portent le même nom.</value>
+  </data>
+  <data name="DescriptorPathTooLong" xml:space="preserve">
+    <value>Un chemin est trop long pour l’Explorateur Windows.</value>
+  </data>
+</root>

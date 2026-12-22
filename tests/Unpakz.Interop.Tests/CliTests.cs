@@ -77,7 +77,7 @@ public class CliTests
         using var d = new TempDir();
         var good = Run("t", Archives.TarGz(d));
         Assert.Equal(CliApp.Ok, good.Code);
-        Assert.Contains("5 file(s) OK, 0 failed", good.Out, StringComparison.Ordinal);
+        Assert.Contains("5 files OK, 0 failed", good.Out, StringComparison.Ordinal);
         Assert.Equal(new[] { d.File("sample.tar.gz") }, Directory.GetFileSystemEntries(d.Path));      // testing wrote nothing
 
         var data = Unpakz.Tests.Support.TestData.Random(3000, 5);

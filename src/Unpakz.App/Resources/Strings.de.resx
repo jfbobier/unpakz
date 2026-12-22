@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (de). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MainExtractTo" xml:space="preserve">
+    <value>Ordner wählen und entpacken…</value>
+  </data>
+  <data name="MainOpenArchive" xml:space="preserve">
+    <value>Archiv öffnen…</value>
+  </data>
+  <data name="MainExtractHere" xml:space="preserve">
+    <value>Hier entpacken</value>
+  </data>
+  <data name="MainExtractNamed" xml:space="preserve">
+    <value>Entpacken nach „{0}\“</value>
+  </data>
+  <data name="MainShowFiles" xml:space="preserve">
+    <value>Dateien anzeigen…</value>
+  </data>
+  <data name="MainCancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="ReplaceButton" xml:space="preserve">
+    <value>&amp;Ersetzen</value>
+  </data>
+  <data name="SkipButton" xml:space="preserve">
+    <value>Ü&amp;berspringen</value>
+  </data>
+  <data name="MainOpenAnother" xml:space="preserve">
+    <value>Anderes Archiv öffnen…</value>
+  </data>
+  <data name="MainIntegration" xml:space="preserve">
+    <value>Öffnen mit / Standard-Apps</value>
+  </data>
+  <data name="MainTitleEmpty" xml:space="preserve">
+    <value>Öffnen Sie ein Archiv</value>
+  </data>
+  <data name="MainSubtitleEmpty" xml:space="preserve">
+    <value>ZIP, RAR, TAR.GZ und TGZ</value>
+  </data>
+  <data name="MainDragAll" xml:space="preserve">
+    <value>Von hier auf einen Ordner ziehen,
+um alle Dateien zu entpacken</value>
+  </data>
+  <data name="MainDropHere" xml:space="preserve">
+    <value>Archiv hier ablegen</value>
+  </data>
+  <data name="OpenDialogTitle" xml:space="preserve">
+    <value>Archiv öffnen</value>
+  </data>
+  <data name="OpenDialogArchives" xml:space="preserve">
+    <value>Archive</value>
+  </data>
+  <data name="OpenDialogAllFiles" xml:space="preserve">
+    <value>Alle Dateien</value>
+  </data>
+  <data name="ListTitle" xml:space="preserve">
+    <value>Dateien – {0}</value>
+  </data>
+  <data name="ListFind" xml:space="preserve">
+    <value>Dateien &amp;suchen</value>
+  </data>
+  <data name="ListFindAccessible" xml:space="preserve">
+    <value>Dateien suchen</value>
+  </data>
+  <data name="ListSelectAll" xml:space="preserve">
+    <value>&amp;Alles auswählen</value>
+  </data>
+  <data name="ListExtractSelected" xml:space="preserve">
+    <value>Auswahl entpacken nach…</value>
+  </data>
+  <data name="ListExtractCount" xml:space="preserve">
+    <value>{0} Elemente entpacken nach…</value>
+  </data>
+  <data name="ListColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ListColumnSize" xml:space="preserve">
+    <value>Größe</value>
+  </data>
+  <data name="ListColumnModified" xml:space="preserve">
+    <value>Geändert</value>
+  </data>
+  <data name="ListColumnType" xml:space="preserve">
+    <value>Typ</value>
+  </data>
+  <data name="ListSelected_One" xml:space="preserve">
+    <value>{0} von {1} ausgewählt</value>
+  </data>
+  <data name="ListSelected_Other" xml:space="preserve">
+    <value>{0} von {1} ausgewählt</value>
+  </data>
+  <data name="ListItems_One" xml:space="preserve">
+    <value>{0} Element</value>
+  </data>
+  <data name="ListItems_Other" xml:space="preserve">
+    <value>{0} Elemente</value>
+  </data>
+  <data name="RegisterDone" xml:space="preserve">
+    <value>ZipCurrent wird jetzt unter „Öffnen mit“ und unter Einstellungen &gt; Standard-Apps für .zip, .rar und .tgz angezeigt.</value>
+  </data>
+  <data name="UnregisterDone" xml:space="preserve">
+    <value>Die Registrierung für diesen Benutzer wurde entfernt. Das Setup verwaltet die Zuordnungen für alle Benutzer.</value>
+  </data>
+  <data name="LanguageLink" xml:space="preserve">
+    <value>Sprache: {0}</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>Wie Windows ({0})</value>
+  </data>
+</root>

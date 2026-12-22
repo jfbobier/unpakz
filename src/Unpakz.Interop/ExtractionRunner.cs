@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -81,9 +80,8 @@ public static class ExtractionRunner
 
     private static string Summarize(ExtractResult r, string destination)
     {
-        var inv = CultureInfo.InvariantCulture;
-        var text = r.Files == 1 ? "1 file extracted to " + destination + "." : r.Files.ToString(inv) + " files extracted to " + destination + ".";
-        if (r.Skipped > 0) text += " " + r.Skipped.ToString(inv) + " skipped (links, special files or files that already existed).";
+        var text = Strings.ExtractedFiles((long)Math.Min(r.Files, long.MaxValue), destination);
+        if (r.Skipped > 0) text += " " + Strings.SkippedEntries((long)Math.Min(r.Skipped, long.MaxValue));
         return text;
     }
 }

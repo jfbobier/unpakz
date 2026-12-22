@@ -11,13 +11,13 @@ public class ViewModelTests
         public string? Pick(string title, string? startFolder) { Titles.Add(title); return answer; }
     }
 
-    private sealed class Prompt(bool answer) : IPrompt
+    private sealed class Prompt(ReplaceChoice answer) : IPrompt
     {
         public int Asked { get; private set; }
-        public bool ConfirmReplace(string message) { Asked++; return answer; }
+        public ReplaceChoice AskReplace(string message) { Asked++; return answer; }
     }
 
-    private static MainViewModel Model(string? pick, bool replace = false) => new(new Picker(pick), new Prompt(replace));
+    private static MainViewModel Model(string? pick, ReplaceChoice replace = ReplaceChoice.Cancel) => new(new Picker(pick), new Prompt(replace));
 
     [Fact]
     public void Opening_shows_name_format_count_size_and_resets_on_failure()
@@ -88,30 +88,45 @@ public class ViewModelTests
     }
 
     [Fact]
-    public async Task Existing_files_ask_first_and_a_no_leaves_everything_alone()
+    public async Task Existing_files_ask_first_then_cancel_skip_or_replace()
     {
         using var d = new TempDir();
-        var path = Archives.Zip(d, tree: new() { ["a.txt"] = [1, 2, 3] });
+        var path = Archives.Zip(d, tree: new() { ["a.txt"] = [1, 2, 3], ["b.txt"] = [4] });
         Directory.CreateDirectory(d.File("dest"));
         File.WriteAllBytes(d.File("dest/a.txt"), [9]);
 
-        var no = new Prompt(false);
-        using (var m = new MainViewModel(new Picker(d.File("dest")), no))
+        var cancel = new Prompt(ReplaceChoice.Cancel);
+        using (var m = new MainViewModel(new Picker(d.File("dest")), cancel))
         {
             m.TryOpen(path);
             await m.ExtractAllAsync();
-            Assert.Equal(1, no.Asked);
+            Assert.Equal(1, cancel.Asked);
             Assert.Equal(RunStatus.Failed, m.LastStatus);
             Assert.Equal([9], File.ReadAllBytes(d.File("dest/a.txt")));
+            Assert.False(File.Exists(d.File("dest/b.txt")));
         }
 
-        var yes = new Prompt(true);
-        using (var m = new MainViewModel(new Picker(d.File("dest")), yes))
+        var skip = new Prompt(ReplaceChoice.Skip);
+        using (var m = new MainViewModel(new Picker(d.File("dest")), skip))
+        {
+            m.TryOpen(path);
+            await m.ExtractAllAsync();
+            Assert.Equal(1, skip.Asked);
+            Assert.Equal(RunStatus.Success, m.LastStatus);
+            Assert.Equal([9], File.ReadAllBytes(d.File("dest/a.txt")));      // kept
+            Assert.Equal([4], File.ReadAllBytes(d.File("dest/b.txt")));      // the rest is extracted
+            Assert.Contains("1 skipped", m.Status, StringComparison.Ordinal);
+        }
+
+        File.Delete(d.File("dest/b.txt"));
+        var replace = new Prompt(ReplaceChoice.Replace);
+        using (var m = new MainViewModel(new Picker(d.File("dest")), replace))
         {
             m.TryOpen(path);
             await m.ExtractAllAsync();
             Assert.Equal(RunStatus.Success, m.LastStatus);
             Assert.Equal([1, 2, 3], File.ReadAllBytes(d.File("dest/a.txt")));
+            Assert.Equal([4], File.ReadAllBytes(d.File("dest/b.txt")));
         }
     }
 

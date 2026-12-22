@@ -19,6 +19,12 @@ try {
         if ($kind -eq 'App') {
             Copy-Item -LiteralPath "$src\Unpakz.Presentation.dll","$src\Unpakz.Windows.dll" -Destination $target
         }
+        # Translations: one satellite assembly per translated assembly and language (English is built into the main assemblies).
+        $translated = if ($kind -eq 'App') {'ZipCurrent','Unpakz.Presentation','Unpakz.Interop'} else {'zipcurrent-cli','Unpakz.Interop'}
+        foreach ($culture in 'fr','es','de','pt','zh-Hans') {
+            $folder = New-Item -ItemType Directory -Path "$target\$culture" -Force
+            foreach ($name in $translated) { Copy-Item -LiteralPath "$src\$culture\$name.resources.dll" -Destination $folder }
+        }
         Copy-Item -LiteralPath 'LICENSE','docs\THIRD-PARTY.md' -Destination $target
         Copy-Item -LiteralPath 'third_party\libarchive\COPYING' -Destination "$target\LICENSE-libarchive.txt"
         Copy-Item -LiteralPath 'third_party\zlib-ng\LICENSE.md' -Destination "$target\LICENSE-zlib-ng.txt"

@@ -6,9 +6,22 @@ public interface IFolderPicker
     string? Pick(string title, string? startFolder);
 }
 
+/// <summary>What to do with files that already exist at the destination.</summary>
+public enum ReplaceChoice
+{
+    /// <summary>Stop: nothing is written.</summary>
+    Cancel,
+
+    /// <summary>Keep the existing files and extract everything else.</summary>
+    Skip,
+
+    /// <summary>Overwrite the existing files.</summary>
+    Replace,
+}
+
 /// <summary>Questions the app must put to the user mid-operation.</summary>
 public interface IPrompt
 {
-    /// <summary>Some files already exist at the destination. True to replace them.</summary>
-    bool ConfirmReplace(string message);
+    /// <summary>Some files already exist at the destination: replace them, skip them, or stop.</summary>
+    ReplaceChoice AskReplace(string message);
 }

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (fr). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MainExtractTo" xml:space="preserve">
+    <value>Choisir où extraire…</value>
+  </data>
+  <data name="MainOpenArchive" xml:space="preserve">
+    <value>Ouvrir une archive…</value>
+  </data>
+  <data name="MainExtractHere" xml:space="preserve">
+    <value>Extraire ici</value>
+  </data>
+  <data name="MainExtractNamed" xml:space="preserve">
+    <value>Extraire dans « {0}\ »</value>
+  </data>
+  <data name="MainShowFiles" xml:space="preserve">
+    <value>Afficher les fichiers…</value>
+  </data>
+  <data name="MainCancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="ReplaceButton" xml:space="preserve">
+    <value>&amp;Remplacer</value>
+  </data>
+  <data name="SkipButton" xml:space="preserve">
+    <value>&amp;Ignorer</value>
+  </data>
+  <data name="MainOpenAnother" xml:space="preserve">
+    <value>Ouvrir une autre archive…</value>
+  </data>
+  <data name="MainIntegration" xml:space="preserve">
+    <value>Ouvrir avec / Applications par défaut</value>
+  </data>
+  <data name="MainTitleEmpty" xml:space="preserve">
+    <value>Ouvrez une archive</value>
+  </data>
+  <data name="MainSubtitleEmpty" xml:space="preserve">
+    <value>ZIP, RAR, TAR.GZ et TGZ</value>
+  </data>
+  <data name="MainDragAll" xml:space="preserve">
+    <value>Glissez d’ici vers un dossier
+pour extraire tous les fichiers</value>
+  </data>
+  <data name="MainDropHere" xml:space="preserve">
+    <value>Déposez une archive ici</value>
+  </data>
+  <data name="OpenDialogTitle" xml:space="preserve">
+    <value>Ouvrir une archive</value>
+  </data>
+  <data name="OpenDialogArchives" xml:space="preserve">
+    <value>Archives</value>
+  </data>
+  <data name="OpenDialogAllFiles" xml:space="preserve">
+    <value>Tous les fichiers</value>
+  </data>
+  <data name="ListTitle" xml:space="preserve">
+    <value>Fichiers – {0}</value>
+  </data>
+  <data name="ListFind" xml:space="preserve">
+    <value>&amp;Rechercher des fichiers</value>
+  </data>
+  <data name="ListFindAccessible" xml:space="preserve">
+    <value>Rechercher des fichiers</value>
+  </data>
+  <data name="ListSelectAll" xml:space="preserve">
+    <value>&amp;Tout sélectionner</value>
+  </data>
+  <data name="ListExtractSelected" xml:space="preserve">
+    <value>Extraire la sélection vers…</value>
+  </data>
+  <data name="ListExtractCount" xml:space="preserve">
+    <value>Extraire les {0} éléments vers…</value>
+  </data>
+  <data name="ListColumnName" xml:space="preserve">
+    <value>Nom</value>
+  </data>
+  <data name="ListColumnSize" xml:space="preserve">
+    <value>Taille</value>
+  </data>
+  <data name="ListColumnModified" xml:space="preserve">
+    <value>Modifié le</value>
+  </data>
+  <data name="ListColumnType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="ListSelected_One" xml:space="preserve">
+    <value>{0} sur {1} sélectionné</value>
+  </data>
+  <data name="ListSelected_Other" xml:space="preserve">
+    <value>{0} sur {1} sélectionnés</value>
+  </data>
+  <data name="ListItems_One" xml:space="preserve">
+    <value>{0} élément</value>
+  </data>
+  <data name="ListItems_Other" xml:space="preserve">
+    <value>{0} éléments</value>
+  </data>
+  <data name="RegisterDone" xml:space="preserve">
+    <value>ZipCurrent apparaît maintenant dans « Ouvrir avec » et dans Paramètres &gt; Applications par défaut pour .zip, .rar et .tgz.</value>
+  </data>
+  <data name="UnregisterDone" xml:space="preserve">
+    <value>L’inscription pour cet utilisateur a été supprimée. Le programme d’installation gère les associations pour tous les utilisateurs.</value>
+  </data>
+  <data name="LanguageLink" xml:space="preserve">
+    <value>Langue : {0}</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>Comme Windows ({0})</value>
+  </data>
+</root>

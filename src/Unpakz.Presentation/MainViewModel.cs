@@ -19,7 +19,8 @@ public sealed class MainViewModel : IDisposable
     private readonly IPrompt _prompt;
     private readonly Func<string, ArchiveSession> _opener;
     private CancellationTokenSource? _cts;
-    private string _status = "Ctrl+O to open an archive";
+    private string _status;
+    private Func<string> _statusText = () => Strings.StatusOpenHint;
     private double _progress;
     private bool _busy;
 
@@ -28,6 +29,7 @@ public sealed class MainViewModel : IDisposable
         _picker = picker ?? throw new ArgumentNullException(nameof(picker));
         _prompt = prompt ?? throw new ArgumentNullException(nameof(prompt));
         _opener = opener ?? ArchiveSession.Open;
+        _status = _statusText();
     }
 
     /// <summary>Raised with the property name after a property changes. May be raised from a worker thread: views must marshal.</summary>
@@ -47,10 +49,31 @@ public sealed class MainViewModel : IDisposable
 
     public RunStatus? LastStatus { get; private set; }
 
+    /// <summary>One line for the status bar, in the UI language it was written in (see <see cref="Relocalize"/>).</summary>
     public string Status
     {
         get => _status;
         private set { _status = value; Changed?.Invoke(nameof(Status)); }
+    }
+
+    /// <summary>Sets the status from text that can be written again in another language.</summary>
+    private void SetStatus(Func<string> text)
+    {
+        _statusText = text;
+        Status = text();
+    }
+
+    /// <summary>Writes the status and archive details again in the current UI language, after the user picked another language.</summary>
+    public void Relocalize()
+    {
+        if (Source is { } source && ArchivePath is { } path)
+        {
+            Details = Describe(source);
+            Summary = Path.GetFileName(path) + " · " + Details;
+            Changed?.Invoke(nameof(Summary));
+        }
+
+        Status = _statusText();
     }
 
     public double Progress
@@ -79,7 +102,7 @@ public sealed class MainViewModel : IDisposable
             ArchivePath = Path.GetFullPath(path);
             Details = details;
             Summary = Path.GetFileName(ArchivePath) + " · " + Details;
-            Status = "Ready.";
+            SetStatus(() => Strings.StatusReady);
             Changed?.Invoke(nameof(Summary));
             Changed?.Invoke(nameof(IsOpen));
             return true;
@@ -88,7 +111,7 @@ public sealed class MainViewModel : IDisposable
         {
             Close();
             LastStatus = RunStatus.Failed;
-            Status = FriendlyErrors.Describe(ex);
+            SetStatus(() => FriendlyErrors.Describe(ex));
             Changed?.Invoke(nameof(IsOpen));
             return false;
         }
@@ -96,10 +119,9 @@ public sealed class MainViewModel : IDisposable
 
     private static string Describe(ArchiveSession source)
     {
-        var inv = CultureInfo.InvariantCulture;
         var files = source.Entries.Count(e => e.Kind == EntryKind.File);
-        var text = source.Format + " · " + files.ToString(inv) + " files · " + FormatSize(source.TotalBytes);
-        if (source.VolumePaths.Count > 1) text += " · " + source.VolumePaths.Count.ToString(inv) + " parts";
+        var text = source.Format + " · " + Strings.FileCount(files) + " · " + FormatSize(source.TotalBytes);
+        if (source.VolumePaths.Count > 1) text += " · " + Strings.PartCount(source.VolumePaths.Count);
         return text;
     }
 
@@ -113,18 +135,18 @@ public sealed class MainViewModel : IDisposable
     }
 
     // ---- operations ----
-    public Task ExtractAllAsync() => PickAndRunAsync("Extract all files to", null);
+    public Task ExtractAllAsync() => PickAndRunAsync(Strings.PickExtractAll, null);
 
     public Task ExtractSelectedAsync(IReadOnlyCollection<int> entryIndexes)
     {
         if (entryIndexes is null) throw new ArgumentNullException(nameof(entryIndexes));
         if (entryIndexes.Count == 0)
         {
-            Status = "Select one or more files first.";
+            SetStatus(() => Strings.StatusSelectFirst);
             return Task.CompletedTask;
         }
 
-        return PickAndRunAsync("Extract the selected files to", entryIndexes);
+        return PickAndRunAsync(Strings.PickExtractSelected, entryIndexes);
     }
 
     public Task ExtractHereAsync() => RunAsync(DestinationNaming.DirectoryOf(RequirePath()), null);
@@ -148,7 +170,7 @@ public sealed class MainViewModel : IDisposable
         var context = SynchronizationContext.Current;      // dialogs must be shown on the thread that started the operation
         LastStatus = null;
         IsBusy = true;
-        Status = "Extracting…";                  // before the first progress event, so no listener sees "Ready." while busy
+        SetStatus(() => Strings.StatusExtracting);     // before the first progress event, so no listener sees "Ready." while busy
         Progress = 0;
         _cts = new CancellationTokenSource();
         try
@@ -156,17 +178,20 @@ public sealed class MainViewModel : IDisposable
             var progress = new ImmediateProgress<ExtractionProgress>(p => Progress = p.TotalBytes > 0 ? Math.Min(1.0, (double)p.BytesWritten / p.TotalBytes) : 0);
             var outcome = await ExtractionRunner.RunAsync(session, destination, selection, OverwritePolicy.Fail, progress, _cts.Token).ConfigureAwait(false);
 
-            if (outcome.Status == RunStatus.Failed && outcome.Error == UnpakzStatus.DestinationExists
-                && !_cts.IsCancellationRequested
-                && Ask(context, "Some files already exist in " + destination + ". Replace them?"))
+            if (outcome.Status == RunStatus.Failed && outcome.Error == UnpakzStatus.DestinationExists && !_cts.IsCancellationRequested)
             {
-                Progress = 0;
-                outcome = await ExtractionRunner.RunAsync(session, destination, selection, OverwritePolicy.Replace, progress, _cts.Token).ConfigureAwait(false);
+                var choice = Ask(context, Strings.ConfirmReplace(destination));
+                if (choice != ReplaceChoice.Cancel)
+                {
+                    Progress = 0;
+                    var overwrite = choice == ReplaceChoice.Replace ? OverwritePolicy.Replace : OverwritePolicy.Skip;
+                    outcome = await ExtractionRunner.RunAsync(session, destination, selection, overwrite, progress, _cts.Token).ConfigureAwait(false);
+                }
             }
 
             if (outcome.Status == RunStatus.Success) Progress = 1;
             LastStatus = outcome.Status;
-            Status = outcome.Message;
+            SetStatus(() => outcome.Message);              // a finished run's summary keeps the language it was written in
         }
         finally
         {
@@ -176,11 +201,11 @@ public sealed class MainViewModel : IDisposable
         }
     }
 
-    private bool Ask(SynchronizationContext? context, string message)
+    private ReplaceChoice Ask(SynchronizationContext? context, string message)
     {
-        if (context is null) return _prompt.ConfirmReplace(message);
-        var answer = false;
-        context.Send(_ => answer = _prompt.ConfirmReplace(message), null);
+        if (context is null) return _prompt.AskReplace(message);
+        var answer = ReplaceChoice.Cancel;
+        context.Send(_ => answer = _prompt.AskReplace(message), null);
         return answer;
     }
 
@@ -197,7 +222,7 @@ public sealed class MainViewModel : IDisposable
         }
         catch (UnpakzException ex)
         {
-            Status = FriendlyErrors.Describe(ex);
+            SetStatus(() => FriendlyErrors.Describe(ex));
             return null;
         }
     }
@@ -207,7 +232,7 @@ public sealed class MainViewModel : IDisposable
     {
         if (file is null) throw new ArgumentNullException(nameof(file));
         var session = Source ?? throw new InvalidOperationException("No archive is open.");
-        if (!file.BelongsTo(session)) throw new UnpakzException(UnpakzStatus.Io, "The archive changed. Start the drag again.");
+        if (!file.BelongsTo(session)) throw new UnpakzException(UnpakzStatus.Io, Strings.DragArchiveChanged);
         return EntryStream.Open(session, session.Entries[file.EntryIndex]);
     }
 

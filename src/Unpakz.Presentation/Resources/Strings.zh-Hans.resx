@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (zh-Hans). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="StatusOpenHint" xml:space="preserve">
+    <value>按 Ctrl+O 打开压缩包</value>
+  </data>
+  <data name="StatusReady" xml:space="preserve">
+    <value>就绪。</value>
+  </data>
+  <data name="StatusSelectFirst" xml:space="preserve">
+    <value>请先选择一个或多个文件。</value>
+  </data>
+  <data name="StatusExtracting" xml:space="preserve">
+    <value>正在解压…</value>
+  </data>
+  <data name="PickExtractAll" xml:space="preserve">
+    <value>将所有文件解压到</value>
+  </data>
+  <data name="PickExtractSelected" xml:space="preserve">
+    <value>将所选文件解压到</value>
+  </data>
+  <data name="ConfirmReplace" xml:space="preserve">
+    <value>{0} 中已存在部分文件。要替换它们，还是跳过它们并解压其余文件？</value>
+  </data>
+  <data name="DragArchiveChanged" xml:space="preserve">
+    <value>压缩包已更改。请重新拖动。</value>
+  </data>
+  <data name="FileCount_One" xml:space="preserve">
+    <value>{0} 个文件</value>
+  </data>
+  <data name="FileCount_Other" xml:space="preserve">
+    <value>{0} 个文件</value>
+  </data>
+  <data name="PartCount_One" xml:space="preserve">
+    <value>{0} 个分卷</value>
+  </data>
+  <data name="PartCount_Other" xml:space="preserve">
+    <value>{0} 个分卷</value>
+  </data>
+  <data name="KindFolder" xml:space="preserve">
+    <value>文件夹</value>
+  </data>
+  <data name="KindFile" xml:space="preserve">
+    <value>文件</value>
+  </data>
+  <data name="KindLink" xml:space="preserve">
+    <value>链接</value>
+  </data>
+  <data name="KindSpecial" xml:space="preserve">
+    <value>特殊</value>
+  </data>
+</root>

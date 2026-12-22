@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English, the neutral language. Every key here must exist in Strings.fr/es/de/pt/zh-Hans.resx (LocalizationTests). -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ErrorMissingVolume" xml:space="preserve">
+    <value>Part {0} of this multi-part archive is missing. Keep all parts (name.part1.rar, name.part2.rar, ...) in the same folder and open the first one.</value>
+    <comment>{0}: part number, or ?</comment>
+  </data>
+  <data name="ErrorCancelled" xml:space="preserve">
+    <value>Extraction was cancelled.</value>
+  </data>
+  <data name="ErrorFileNotFound" xml:space="preserve">
+    <value>File not found: {0}</value>
+    <comment>{0}: path</comment>
+  </data>
+  <data name="ErrorFolderNotFound" xml:space="preserve">
+    <value>Folder not found: {0}</value>
+    <comment>{0}: detail from Windows</comment>
+  </data>
+  <data name="ErrorAccessDenied" xml:space="preserve">
+    <value>Access was denied. Choose another folder, or check the folder's permissions.</value>
+  </data>
+  <data name="ErrorDiskFull" xml:space="preserve">
+    <value>The disk is full. Free some space or choose another drive.</value>
+  </data>
+  <data name="ErrorFileOperation" xml:space="preserve">
+    <value>A file operation failed: {0}</value>
+    <comment>{0}: detail (may be English)</comment>
+  </data>
+  <data name="ErrorUnexpected" xml:space="preserve">
+    <value>Unexpected error ({0}): {1}</value>
+    <comment>{0}: .NET exception type, {1}: its message</comment>
+  </data>
+  <data name="ErrorCorrupt" xml:space="preserve">
+    <value>The archive is damaged or incomplete. ({0})</value>
+    <comment>{0}: technical detail from the decoder, in English</comment>
+  </data>
+  <data name="ErrorUnsupported" xml:space="preserve">
+    <value>This archive uses a feature that is not supported yet. ({0})</value>
+    <comment>{0}: technical detail</comment>
+  </data>
+  <data name="ErrorLimitExceeded" xml:space="preserve">
+    <value>The archive exceeds a safety limit. ({0})</value>
+    <comment>{0}: technical detail</comment>
+  </data>
+  <data name="ErrorUnsafePath" xml:space="preserve">
+    <value>The archive contains a file that would be written outside the chosen folder or in an unsafe way, so it was refused. Nothing was extracted. ({0})</value>
+    <comment>{0}: technical detail</comment>
+  </data>
+  <data name="ErrorDestinationExists" xml:space="preserve">
+    <value>The destination already contains files with the same names.</value>
+  </data>
+  <data name="ErrorConflict" xml:space="preserve">
+    <value>The file or folder names conflict. ({0})</value>
+    <comment>{0}: technical detail</comment>
+  </data>
+  <data name="ExtractedFiles_One" xml:space="preserve">
+    <value>{0} file extracted to {1}.</value>
+    <comment>{0}: count (1, or 0 in French and Portuguese), {1}: destination folder</comment>
+  </data>
+  <data name="ExtractedFiles_Other" xml:space="preserve">
+    <value>{0} files extracted to {1}.</value>
+    <comment>{0}: count, {1}: destination folder</comment>
+  </data>
+  <data name="SkippedEntries_One" xml:space="preserve">
+    <value>{0} skipped (links, special files or files that already existed).</value>
+    <comment>{0}: count</comment>
+  </data>
+  <data name="SkippedEntries_Other" xml:space="preserve">
+    <value>{0} skipped (links, special files or files that already existed).</value>
+    <comment>{0}: count</comment>
+  </data>
+  <data name="NotAnArchive" xml:space="preserve">
+    <value>This file is not a supported archive.</value>
+  </data>
+  <data name="DragNoSize" xml:space="preserve">
+    <value>A file has no declared size. Use “Choose where to extract…” instead.</value>
+    <comment>Quotes the app's main button (MainExtractTo)</comment>
+  </data>
+  <data name="DragRefusedName" xml:space="preserve">
+    <value>The archive contains a name that was refused.</value>
+  </data>
+  <data name="DragUnsafeName" xml:space="preserve">
+    <value>An entry name failed the client-side check.</value>
+  </data>
+  <data name="DragPathTooLong" xml:space="preserve">
+    <value>A path is too long to drag out. Use “Choose where to extract…” instead.</value>
+    <comment>Quotes the app's main button (MainExtractTo)</comment>
+  </data>
+  <data name="DragDuplicateName" xml:space="preserve">
+    <value>Two entries have the same name.</value>
+  </data>
+  <data name="DescriptorPathTooLong" xml:space="preserve">
+    <value>A path is too long for a shell file descriptor.</value>
+  </data>
+</root>

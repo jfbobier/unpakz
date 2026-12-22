@@ -1,4 +1,5 @@
 using System.Drawing;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
@@ -11,19 +12,31 @@ namespace Unpakz.Windows.Tests;
 
 internal static class Sta
 {
-    /// <summary>Runs on a fresh single-threaded-apartment thread, as WinForms requires.</summary>
+    /// <summary>
+    /// Runs on a fresh single-threaded-apartment thread, as WinForms requires, in the caller's UI language and regional format. An exception
+    /// thrown while a window handles a message (a paint, a timer) fails the test: unhandled, WinForms would open a modal error dialog and
+    /// stall the run.
+    /// </summary>
     public static T Run<T>(Func<T> body)
     {
         T result = default!;
-        ExceptionDispatchInfo? error = null;
+        ExceptionDispatchInfo? error = null, uiError = null;
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
         var thread = new Thread(() =>
         {
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
+            ThreadExceptionEventHandler onUiError = (_, e) => uiError ??= ExceptionDispatchInfo.Capture(e.Exception);
+            Application.ThreadException += onUiError;
             try { result = body(); }
             catch (Exception ex) { error = ExceptionDispatchInfo.Capture(ex); }
+            finally { Application.ThreadException -= onUiError; }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();
+        uiError?.Throw();
         error?.Throw();
         return result;
     }
@@ -72,6 +85,20 @@ internal static class Ui
         form.Show();
         form.PerformLayout();
         Sta.Settle();
+    }
+
+    /// <summary>Names the controls whose font can no longer measure text (it was disposed while in use): they would fail to paint.</summary>
+    public static List<string> UnusableFonts(Control root)
+    {
+        var broken = new List<string>();
+        using var bmp = new Bitmap(1, 1);
+        using var g = Graphics.FromImage(bmp);
+        foreach (var c in All(root).Prepend(root))
+        {
+            try { g.MeasureString("Ag", c.Font); }
+            catch (ArgumentException) { broken.Add(c.Name); }
+        }
+        return broken;
     }
 
     public static string Screenshot(Form form, string name)
@@ -197,8 +224,8 @@ internal sealed class FakePicker : IFolderPicker
 
 internal sealed class FakePrompt : IPrompt
 {
-    private readonly bool _answer;
+    private readonly ReplaceChoice _answer;
     public int Asked;
-    public FakePrompt(bool answer) => _answer = answer;
-    public bool ConfirmReplace(string message) { Asked++; return _answer; }
+    public FakePrompt(ReplaceChoice answer) => _answer = answer;
+    public ReplaceChoice AskReplace(string message) { Asked++; return _answer; }
 }

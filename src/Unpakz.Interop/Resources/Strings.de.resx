@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (de). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ErrorMissingVolume" xml:space="preserve">
+    <value>Teil {0} dieses mehrteiligen Archivs fehlt. Legen Sie alle Teile (name.part1.rar, name.part2.rar …) in denselben Ordner, und öffnen Sie den ersten.</value>
+  </data>
+  <data name="ErrorCancelled" xml:space="preserve">
+    <value>Das Entpacken wurde abgebrochen.</value>
+  </data>
+  <data name="ErrorFileNotFound" xml:space="preserve">
+    <value>Datei nicht gefunden: {0}</value>
+  </data>
+  <data name="ErrorFolderNotFound" xml:space="preserve">
+    <value>Ordner nicht gefunden: {0}</value>
+  </data>
+  <data name="ErrorAccessDenied" xml:space="preserve">
+    <value>Der Zugriff wurde verweigert. Wählen Sie einen anderen Ordner, oder prüfen Sie die Berechtigungen des Ordners.</value>
+  </data>
+  <data name="ErrorDiskFull" xml:space="preserve">
+    <value>Der Datenträger ist voll. Geben Sie Speicherplatz frei, oder wählen Sie ein anderes Laufwerk.</value>
+  </data>
+  <data name="ErrorFileOperation" xml:space="preserve">
+    <value>Ein Dateivorgang ist fehlgeschlagen: {0}</value>
+  </data>
+  <data name="ErrorUnexpected" xml:space="preserve">
+    <value>Unerwarteter Fehler ({0}): {1}</value>
+  </data>
+  <data name="ErrorCorrupt" xml:space="preserve">
+    <value>Das Archiv ist beschädigt oder unvollständig. ({0})</value>
+  </data>
+  <data name="ErrorUnsupported" xml:space="preserve">
+    <value>Dieses Archiv verwendet eine Funktion, die noch nicht unterstützt wird. ({0})</value>
+  </data>
+  <data name="ErrorLimitExceeded" xml:space="preserve">
+    <value>Das Archiv überschreitet ein Sicherheitslimit. ({0})</value>
+  </data>
+  <data name="ErrorUnsafePath" xml:space="preserve">
+    <value>Das Archiv enthält eine Datei, die außerhalb des gewählten Ordners oder auf unsichere Weise geschrieben würde, und wurde deshalb abgelehnt. Es wurde nichts entpackt. ({0})</value>
+  </data>
+  <data name="ErrorDestinationExists" xml:space="preserve">
+    <value>Das Ziel enthält bereits Dateien mit denselben Namen.</value>
+  </data>
+  <data name="ErrorConflict" xml:space="preserve">
+    <value>Datei- oder Ordnernamen stehen in Konflikt. ({0})</value>
+  </data>
+  <data name="ExtractedFiles_One" xml:space="preserve">
+    <value>{0} Datei nach {1} entpackt.</value>
+  </data>
+  <data name="ExtractedFiles_Other" xml:space="preserve">
+    <value>{0} Dateien nach {1} entpackt.</value>
+  </data>
+  <data name="SkippedEntries_One" xml:space="preserve">
+    <value>{0} Element übersprungen (Verknüpfungen, Sonderdateien oder bereits vorhandene Dateien).</value>
+  </data>
+  <data name="SkippedEntries_Other" xml:space="preserve">
+    <value>{0} Elemente übersprungen (Verknüpfungen, Sonderdateien oder bereits vorhandene Dateien).</value>
+  </data>
+  <data name="NotAnArchive" xml:space="preserve">
+    <value>Diese Datei ist kein unterstütztes Archiv.</value>
+  </data>
+  <data name="DragNoSize" xml:space="preserve">
+    <value>Für eine Datei ist keine Größe angegeben. Verwenden Sie stattdessen „Ordner wählen und entpacken…“.</value>
+  </data>
+  <data name="DragRefusedName" xml:space="preserve">
+    <value>Das Archiv enthält einen abgelehnten Namen.</value>
+  </data>
+  <data name="DragUnsafeName" xml:space="preserve">
+    <value>Ein Eintragsname hat die Prüfung der Anwendung nicht bestanden.</value>
+  </data>
+  <data name="DragPathTooLong" xml:space="preserve">
+    <value>Ein Pfad ist zu lang zum Herausziehen. Verwenden Sie stattdessen „Ordner wählen und entpacken…“.</value>
+  </data>
+  <data name="DragDuplicateName" xml:space="preserve">
+    <value>Zwei Einträge haben denselben Namen.</value>
+  </data>
+  <data name="DescriptorPathTooLong" xml:space="preserve">
+    <value>Ein Pfad ist zu lang für den Windows-Explorer.</value>
+  </data>
+</root>

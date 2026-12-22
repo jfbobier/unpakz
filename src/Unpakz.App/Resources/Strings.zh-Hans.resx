@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (zh-Hans). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="MainExtractTo" xml:space="preserve">
+    <value>选择解压位置…</value>
+  </data>
+  <data name="MainOpenArchive" xml:space="preserve">
+    <value>打开压缩包…</value>
+  </data>
+  <data name="MainExtractHere" xml:space="preserve">
+    <value>解压到当前位置</value>
+  </data>
+  <data name="MainExtractNamed" xml:space="preserve">
+    <value>解压到“{0}\”</value>
+  </data>
+  <data name="MainShowFiles" xml:space="preserve">
+    <value>显示文件…</value>
+  </data>
+  <data name="MainCancel" xml:space="preserve">
+    <value>取消</value>
+  </data>
+  <data name="ReplaceButton" xml:space="preserve">
+    <value>替换(&amp;R)</value>
+  </data>
+  <data name="SkipButton" xml:space="preserve">
+    <value>跳过(&amp;S)</value>
+  </data>
+  <data name="MainOpenAnother" xml:space="preserve">
+    <value>打开其他压缩包…</value>
+  </data>
+  <data name="MainIntegration" xml:space="preserve">
+    <value>打开方式 / 默认应用</value>
+  </data>
+  <data name="MainTitleEmpty" xml:space="preserve">
+    <value>打开压缩包</value>
+  </data>
+  <data name="MainSubtitleEmpty" xml:space="preserve">
+    <value>ZIP、RAR、TAR.GZ 和 TGZ</value>
+  </data>
+  <data name="MainDragAll" xml:space="preserve">
+    <value>从这里拖到文件夹
+即可解压所有文件</value>
+  </data>
+  <data name="MainDropHere" xml:space="preserve">
+    <value>将压缩包拖放到此处</value>
+  </data>
+  <data name="OpenDialogTitle" xml:space="preserve">
+    <value>打开压缩包</value>
+  </data>
+  <data name="OpenDialogArchives" xml:space="preserve">
+    <value>压缩包</value>
+  </data>
+  <data name="OpenDialogAllFiles" xml:space="preserve">
+    <value>所有文件</value>
+  </data>
+  <data name="ListTitle" xml:space="preserve">
+    <value>文件 – {0}</value>
+  </data>
+  <data name="ListFind" xml:space="preserve">
+    <value>查找文件(&amp;F)</value>
+  </data>
+  <data name="ListFindAccessible" xml:space="preserve">
+    <value>查找文件</value>
+  </data>
+  <data name="ListSelectAll" xml:space="preserve">
+    <value>全选(&amp;A)</value>
+  </data>
+  <data name="ListExtractSelected" xml:space="preserve">
+    <value>将所选项解压到…</value>
+  </data>
+  <data name="ListExtractCount" xml:space="preserve">
+    <value>将所选的 {0} 项解压到…</value>
+  </data>
+  <data name="ListColumnName" xml:space="preserve">
+    <value>名称</value>
+  </data>
+  <data name="ListColumnSize" xml:space="preserve">
+    <value>大小</value>
+  </data>
+  <data name="ListColumnModified" xml:space="preserve">
+    <value>修改时间</value>
+  </data>
+  <data name="ListColumnType" xml:space="preserve">
+    <value>类型</value>
+  </data>
+  <data name="ListSelected_One" xml:space="preserve">
+    <value>已选择 {0} 项，共 {1} 项</value>
+  </data>
+  <data name="ListSelected_Other" xml:space="preserve">
+    <value>已选择 {0} 项，共 {1} 项</value>
+  </data>
+  <data name="ListItems_One" xml:space="preserve">
+    <value>{0} 项</value>
+  </data>
+  <data name="ListItems_Other" xml:space="preserve">
+    <value>{0} 项</value>
+  </data>
+  <data name="RegisterDone" xml:space="preserve">
+    <value>ZipCurrent 现已出现在“打开方式”和“设置 &gt; 默认应用”中，适用于 .zip、.rar 和 .tgz。</value>
+  </data>
+  <data name="UnregisterDone" xml:space="preserve">
+    <value>已删除当前用户的注册。所有用户的关联由安装程序管理。</value>
+  </data>
+  <data name="LanguageLink" xml:space="preserve">
+    <value>语言：{0}</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>与 Windows 相同（{0}）</value>
+  </data>
+</root>

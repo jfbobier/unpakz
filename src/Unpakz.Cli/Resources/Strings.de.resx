@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (de). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Help" xml:space="preserve">
+    <value>ZipCurrent {0} – ZIP-, RAR- und tar.gz-Archive direkt entpacken
+
+Verwendung:
+  zipcurrent-cli l &lt;Archiv&gt;                       Inhalt auflisten
+  zipcurrent-cli t &lt;Archiv&gt;                       testen: alles dekodieren, Prüfsummen prüfen, nichts schreiben
+  zipcurrent-cli x &lt;Archiv&gt; [Pfade...] [Optionen] entpacken (alles oder nur die angegebenen Dateien/Ordner)
+
+Optionen für x:
+  -o &lt;Ordner&gt;     Ziel (Standard: ein Ordner mit dem Namen des Archivs, neben dem Archiv)
+  --overwrite     vorhandene Dateien ersetzen
+  --skip          vorhandene Dateien behalten
+  --here          in den Ordner des Archivs entpacken
+Mehrteilige RAR-Archive: einen beliebigen Teil angeben (name.part1.rar, name.part2.rar ...); alle Teile müssen im selben Ordner liegen.</value>
+  </data>
+  <data name="MissingArchive" xml:space="preserve">
+    <value>Archiv fehlt. Versuchen Sie: zipcurrent-cli --help</value>
+  </data>
+  <data name="UnknownCommand" xml:space="preserve">
+    <value>Unbekannter Befehl „{0}“. Versuchen Sie: zipcurrent-cli --help</value>
+  </data>
+  <data name="NeedsFolder" xml:space="preserve">
+    <value>-o erfordert einen Ordner.</value>
+  </data>
+  <data name="UnknownOption" xml:space="preserve">
+    <value>Unbekannte Option „{0}“.</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Abgebrochen.</value>
+  </data>
+  <data name="ListHeader_One" xml:space="preserve">
+    <value>{1}, {0} Datei</value>
+  </data>
+  <data name="ListHeader_Other" xml:space="preserve">
+    <value>{1}, {0} Dateien</value>
+  </data>
+  <data name="Tested_One" xml:space="preserve">
+    <value>{0} Datei OK, {1} fehlerhaft.</value>
+  </data>
+  <data name="Tested_Other" xml:space="preserve">
+    <value>{0} Dateien OK, {1} fehlerhaft.</value>
+  </data>
+  <data name="NotInArchive" xml:space="preserve">
+    <value>Nicht im Archiv: {0}</value>
+  </data>
+  <data name="Extracted_One" xml:space="preserve">
+    <value>{0} Datei nach {1} entpackt</value>
+  </data>
+  <data name="Extracted_Other" xml:space="preserve">
+    <value>{0} Dateien nach {1} entpackt</value>
+  </data>
+  <data name="Skipped_One" xml:space="preserve">
+    <value>{0} Element übersprungen (Verknüpfungen, Sonderdateien oder bereits vorhandene Dateien)</value>
+  </data>
+  <data name="Skipped_Other" xml:space="preserve">
+    <value>{0} Elemente übersprungen (Verknüpfungen, Sonderdateien oder bereits vorhandene Dateien)</value>
+  </data>
+</root>

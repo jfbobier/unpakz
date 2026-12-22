@@ -29,6 +29,19 @@ VIAddVersionKey "LegalCopyright" "Copyright 2026 Jean-Francois Bobier"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 
+!macro CliLanguage CULTURE
+    SetOutPath "$INSTDIR\${CULTURE}"
+    File "${STAGE}\Cli\${CULTURE}\zipcurrent-cli.resources.dll"
+!macroend
+
+!macro RemoveLanguage CULTURE
+    Delete "$INSTDIR\${CULTURE}\ZipCurrent.resources.dll"
+    Delete "$INSTDIR\${CULTURE}\zipcurrent-cli.resources.dll"
+    Delete "$INSTDIR\${CULTURE}\Unpakz.Presentation.resources.dll"
+    Delete "$INSTDIR\${CULTURE}\Unpakz.Interop.resources.dll"
+    RMDir "$INSTDIR\${CULTURE}"
+!macroend
+
 !macro Context
     SetRegView 64
     !ifdef TEST_ID
@@ -51,9 +64,15 @@ FunctionEnd
 Section "ZipCurrent"
     !insertmacro Context
     SetOutPath "$INSTDIR"
-    File "${STAGE}\App\*"
+    File /r "${STAGE}\App\*"
     File "${STAGE}\Cli\zipcurrent-cli.exe"
     File "${STAGE}\Cli\zipcurrent-cli.exe.config"
+    !insertmacro CliLanguage "fr"
+    !insertmacro CliLanguage "es"
+    !insertmacro CliLanguage "de"
+    !insertmacro CliLanguage "pt"
+    !insertmacro CliLanguage "zh-Hans"
+    SetOutPath "$INSTDIR"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     !include "${STAGE}\associations.nsh"
     WriteRegStr SHCTX "${ARP}" "DisplayName" "ZipCurrent"
@@ -98,6 +117,11 @@ Section "Uninstall"
     Delete "$INSTDIR\LICENSE-libarchive.txt"
     Delete "$INSTDIR\LICENSE-zlib-ng.txt"
     Delete "$INSTDIR\THIRD-PARTY.md"
+    !insertmacro RemoveLanguage "fr"
+    !insertmacro RemoveLanguage "es"
+    !insertmacro RemoveLanguage "de"
+    !insertmacro RemoveLanguage "pt"
+    !insertmacro RemoveLanguage "zh-Hans"
     Delete "$INSTDIR\Uninstall.exe"
     RMDir "$INSTDIR"
 SectionEnd

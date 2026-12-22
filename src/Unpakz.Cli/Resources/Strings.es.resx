@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (es). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Help" xml:space="preserve">
+    <value>ZipCurrent {0} - extracción en flujo de archivos ZIP, RAR y tar.gz
+
+Uso:
+  zipcurrent-cli l &lt;archivo&gt;                      listar el contenido
+  zipcurrent-cli t &lt;archivo&gt;                      probar: descomprimir todo, comprobar las sumas de verificación, no escribir nada
+  zipcurrent-cli x &lt;archivo&gt; [rutas...] [opciones] extraer (todo, o solo los archivos o carpetas indicados)
+
+Opciones de x:
+  -o &lt;carpeta&gt;    destino (predeterminado: una carpeta con el nombre del archivo comprimido, junto a él)
+  --overwrite     reemplazar los archivos existentes
+  --skip          conservar los archivos existentes
+  --here          extraer en la carpeta del archivo comprimido
+Conjuntos RAR de varias partes: indique cualquier parte (nombre.part1.rar, nombre.part2.rar...); todas las partes deben estar en la misma carpeta.</value>
+  </data>
+  <data name="MissingArchive" xml:space="preserve">
+    <value>Falta el archivo comprimido. Pruebe: zipcurrent-cli --help</value>
+  </data>
+  <data name="UnknownCommand" xml:space="preserve">
+    <value>Comando desconocido «{0}». Pruebe: zipcurrent-cli --help</value>
+  </data>
+  <data name="NeedsFolder" xml:space="preserve">
+    <value>-o necesita una carpeta.</value>
+  </data>
+  <data name="UnknownOption" xml:space="preserve">
+    <value>Opción desconocida «{0}».</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Cancelado.</value>
+  </data>
+  <data name="ListHeader_One" xml:space="preserve">
+    <value>{1}, {0} archivo</value>
+  </data>
+  <data name="ListHeader_Other" xml:space="preserve">
+    <value>{1}, {0} archivos</value>
+  </data>
+  <data name="Tested_One" xml:space="preserve">
+    <value>{0} archivo correcto, {1} con errores.</value>
+  </data>
+  <data name="Tested_Other" xml:space="preserve">
+    <value>{0} archivos correctos, {1} con errores.</value>
+  </data>
+  <data name="NotInArchive" xml:space="preserve">
+    <value>No está en el archivo comprimido: {0}</value>
+  </data>
+  <data name="Extracted_One" xml:space="preserve">
+    <value>{0} archivo extraído en {1}</value>
+  </data>
+  <data name="Extracted_Other" xml:space="preserve">
+    <value>{0} archivos extraídos en {1}</value>
+  </data>
+  <data name="Skipped_One" xml:space="preserve">
+    <value>{0} elemento omitido (vínculos, archivos especiales o archivos que ya existían)</value>
+  </data>
+  <data name="Skipped_Other" xml:space="preserve">
+    <value>{0} elementos omitidos (vínculos, archivos especiales o archivos que ya existían)</value>
+  </data>
+</root>

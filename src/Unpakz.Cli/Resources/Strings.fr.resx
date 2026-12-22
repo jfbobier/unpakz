@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of Strings.resx (fr). Keep {0} placeholders, & access keys and | separators. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Help" xml:space="preserve">
+    <value>ZipCurrent {0} – extraction en flux des archives ZIP, RAR et tar.gz
+
+Utilisation :
+  zipcurrent-cli l &lt;archive&gt;                      lister le contenu
+  zipcurrent-cli t &lt;archive&gt;                      tester : tout décoder, vérifier les sommes de contrôle, ne rien écrire
+  zipcurrent-cli x &lt;archive&gt; [chemins...] [options] extraire (tout, ou seulement les fichiers/dossiers indiqués)
+
+Options de x :
+  -o &lt;dossier&gt;    destination (par défaut : un dossier au nom de l’archive, à côté d’elle)
+  --overwrite     remplacer les fichiers existants
+  --skip          conserver les fichiers existants
+  --here          extraire dans le dossier de l’archive
+Archives RAR en plusieurs parties : indiquez n’importe quelle partie (nom.part1.rar, nom.part2.rar...) ; toutes les parties doivent être dans le même dossier.</value>
+  </data>
+  <data name="MissingArchive" xml:space="preserve">
+    <value>Archive manquante. Essayez : zipcurrent-cli --help</value>
+  </data>
+  <data name="UnknownCommand" xml:space="preserve">
+    <value>Commande inconnue « {0} ». Essayez : zipcurrent-cli --help</value>
+  </data>
+  <data name="NeedsFolder" xml:space="preserve">
+    <value>-o nécessite un dossier.</value>
+  </data>
+  <data name="UnknownOption" xml:space="preserve">
+    <value>Option inconnue « {0} ».</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Annulé.</value>
+  </data>
+  <data name="ListHeader_One" xml:space="preserve">
+    <value>{1}, {0} fichier</value>
+  </data>
+  <data name="ListHeader_Other" xml:space="preserve">
+    <value>{1}, {0} fichiers</value>
+  </data>
+  <data name="Tested_One" xml:space="preserve">
+    <value>{0} fichier OK, {1} en échec.</value>
+  </data>
+  <data name="Tested_Other" xml:space="preserve">
+    <value>{0} fichiers OK, {1} en échec.</value>
+  </data>
+  <data name="NotInArchive" xml:space="preserve">
+    <value>Absent de l’archive : {0}</value>
+  </data>
+  <data name="Extracted_One" xml:space="preserve">
+    <value>{0} fichier extrait dans {1}</value>
+  </data>
+  <data name="Extracted_Other" xml:space="preserve">
+    <value>{0} fichiers extraits dans {1}</value>
+  </data>
+  <data name="Skipped_One" xml:space="preserve">
+    <value>{0} élément ignoré (liens, fichiers spéciaux ou fichiers déjà présents)</value>
+  </data>
+  <data name="Skipped_Other" xml:space="preserve">
+    <value>{0} éléments ignorés (liens, fichiers spéciaux ou fichiers déjà présents)</value>
+  </data>
+</root>

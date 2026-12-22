@@ -3,6 +3,12 @@ namespace System.Runtime.CompilerServices
     internal static class IsExternalInit
     {
     }
+
+    /// <summary>The CLR runs module initializers on .NET Framework too; only the attribute is missing from its reference assemblies.</summary>
+    [AttributeUsage(AttributeTargets.Method, Inherited = false)]
+    internal sealed class ModuleInitializerAttribute : Attribute
+    {
+    }
 }
 
 namespace Unpakz.Tests.Support

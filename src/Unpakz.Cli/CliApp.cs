@@ -13,19 +13,8 @@ public static class CliApp
 {
     public const int Ok = 0, Failed = 1, Usage = 2, Cancelled = 130;
 
-    private const string Help = @"ZipCurrent 1.0.0 - stream ZIP, RAR and tar.gz archives
-
-Usage:
-  zipcurrent-cli l <archive>                      list contents
-  zipcurrent-cli t <archive>                      test: decode everything, check checksums, write nothing
-  zipcurrent-cli x <archive> [paths...] [options] extract (all, or only the given files/folders)
-
-Options for x:
-  -o <folder>     destination (default: a folder named after the archive, next to it)
-  --overwrite     replace existing files
-  --skip          keep existing files
-  --here          extract into the archive's own folder
-Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all parts must be in one folder.";
+    /// <summary>Major.minor.patch from Directory.Build.props.</summary>
+    private static string Version => typeof(CliApp).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
     public static int Run(string[] args, TextWriter output, TextWriter error, CancellationToken cancellationToken = default)
     {
@@ -33,12 +22,12 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
         if (output is null) throw new ArgumentNullException(nameof(output));
         if (error is null) throw new ArgumentNullException(nameof(error));
 
-        if (args.Length == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help") { output.WriteLine(Help); return args.Length == 0 ? Usage : Ok; }
-        if (args[0] == "--version") { output.WriteLine("ZipCurrent 1.0.0"); return Ok; }
-        if (args.Length < 2) { error.WriteLine("Missing archive. Try: zipcurrent-cli --help"); return Usage; }
+        if (args.Length == 0 || args[0] == "-h" || args[0] == "--help" || args[0] == "help") { output.WriteLine(Strings.Help(Version)); return args.Length == 0 ? Usage : Ok; }
+        if (args[0] == "--version") { output.WriteLine("ZipCurrent " + Version); return Ok; }
+        if (args.Length < 2) { error.WriteLine(Strings.MissingArchive); return Usage; }
 
         var command = args[0];
-        if (command != "l" && command != "x" && command != "t") { error.WriteLine("Unknown command '" + command + "'. Try: zipcurrent-cli --help"); return Usage; }
+        if (command != "l" && command != "x" && command != "t") { error.WriteLine(Strings.UnknownCommand(Sanitize(command))); return Usage; }
 
         string? destination = null;
         var policy = OverwritePolicy.Fail;
@@ -49,12 +38,12 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
             switch (args[i])
             {
                 case "-o" when i + 1 < args.Length: destination = args[++i]; break;
-                case "-o": error.WriteLine("-o needs a folder."); return Usage;
+                case "-o": error.WriteLine(Strings.NeedsFolder); return Usage;
                 case "--overwrite": policy = OverwritePolicy.Replace; break;
                 case "--skip": policy = OverwritePolicy.Skip; break;
                 case "--here": here = true; break;
                 default:
-                    if (args[i].StartsWith("-", StringComparison.Ordinal)) { error.WriteLine("Unknown option '" + args[i] + "'."); return Usage; }
+                    if (args[i].StartsWith("-", StringComparison.Ordinal)) { error.WriteLine(Strings.UnknownOption(Sanitize(args[i]))); return Usage; }
                     paths.Add(args[i]);
                     break;
             }
@@ -70,7 +59,7 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
                 default: return Extract(session, output, error, destination, here, policy, paths, cancellationToken);
             }
         }
-        catch (OperationCanceledException) { error.WriteLine("Cancelled."); return Cancelled; }
+        catch (OperationCanceledException) { error.WriteLine(Strings.Cancelled); return Cancelled; }
         catch (Exception ex) when (ex is UnpakzException || ex is IOException || ex is UnauthorizedAccessException)
         {
             error.WriteLine(FriendlyErrors.Describe(ex));
@@ -81,7 +70,7 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
     private static int List(ArchiveSession session, TextWriter output)
     {
         var inv = CultureInfo.InvariantCulture;
-        output.WriteLine(session.Format + ", " + session.VolumePaths.Count.ToString(inv) + " file(s)");
+        output.WriteLine(Strings.ListHeader(session.VolumePaths.Count, session.Format));
         foreach (var e in session.Entries)
         {
             string type;
@@ -122,7 +111,7 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
             }
         }
 
-        output.WriteLine(tested.ToString(CultureInfo.InvariantCulture) + " file(s) OK, " + failures.ToString(CultureInfo.InvariantCulture) + " failed.");
+        output.WriteLine(Strings.Tested(tested, failures));
         return failures == 0 ? Ok : Failed;
     }
 
@@ -139,7 +128,7 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
             {
                 var normalized = EntrySelection.Normalize(p);
                 var hit = session.Entries.Where(e => EntrySelection.Normalize(e.Name) == normalized || EntrySelection.Normalize(e.Name).StartsWith(normalized + "/", StringComparison.Ordinal)).Select(e => (int)e.Index).ToList();
-                if (hit.Count == 0) { error.WriteLine("Not in the archive: " + Sanitize(p)); return Failed; }
+                if (hit.Count == 0) { error.WriteLine(Strings.NotInArchive(Sanitize(p))); return Failed; }
                 wanted.AddRange(hit);
             }
 
@@ -148,8 +137,8 @@ Multi-part RAR sets: pass any part (name.part1.rar, name.part2.rar ...); all par
         }
 
         var result = session.Extract(destination, options);
-        output.WriteLine(result.Files.ToString(CultureInfo.InvariantCulture) + " file(s) extracted to " + destination);
-        if (result.Skipped > 0) output.WriteLine(result.Skipped.ToString(CultureInfo.InvariantCulture) + " skipped (links, special files or files that already existed)");
+        output.WriteLine(Strings.Extracted((long)Math.Min(result.Files, long.MaxValue), destination));
+        if (result.Skipped > 0) output.WriteLine(Strings.Skipped((long)Math.Min(result.Skipped, long.MaxValue)));
         return Ok;
     }
 

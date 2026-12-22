@@ -11,7 +11,10 @@
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <Deterministic>true</Deterministic>
-    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Real culture data on .NET (tests): the localization tests create fr-CA, pt-BR, zh-CN... and follow their parent cultures. See docs/decisions/0007. -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- English text lives in each main assembly; fr, es, de, pt and zh-Hans ship as satellite assemblies. -->
+    <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
   <!-- If Linux/WSL and Windows ever build the same tree, keep their intermediate and output folders apart. -->
   <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
